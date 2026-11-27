@@ -15,7 +15,7 @@ const ABI = ["function faucet() external", "function balanceOf(address) external
 
 function loadEnv(): Record<string, string> {
   const out: Record<string, string> = {};
-  const p = path.join(__dirname, "..", ".env");
+  const p = path.join(__dirname, "..", "..", ".env");
   if (!fs.existsSync(p)) throw new Error(".env not found — generate the agent wallet first");
   for (const line of fs.readFileSync(p, "utf8").split("\n")) {
     const m = line.match(/^([A-Z_]+)=(.*)$/);

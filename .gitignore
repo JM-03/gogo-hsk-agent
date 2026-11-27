@@ -5,3 +5,7 @@ state.json
 history.json
 paper.log
 *.log
+journal-address-testnet.json
+journal-address-mainnet.json
+live-state.json
+build/

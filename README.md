@@ -27,12 +27,21 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   2.5%, kill switch (auto on daily-loss breach, manual by owner).
 - Chat UI: positions + P&L live (`src/server.ts`, `src/chat-ui/`).
 
-## Live results (paper mode)
+## Live results
 
-- **27 Nov 14:52 WIB — first real signals** (27 closes accumulated): tWBTC
-  **SELL**, pool 2,029 bps above fair value, edge 1,928 bps; tWHSK **SELL**,
+- **27 Nov 14:52 WIB — first real signals** (paper): tWBTC **SELL**,
+  pool 2,029 bps above fair value, edge 1,928 bps; tWHSK **SELL**,
   pool 768 bps above fair value, edge 667 bps. Both risk checks PASS.
-  Paper mode only — no trades executed, signals logged to `state.json`.
+- **27 Nov 15:01 WIB — first LIVE trades (testnet, v0.2.0)** — TradeJournal
+  deployed `0x78931718cc532f1196857f51bEf81DDA1Ec96C75` (tx
+  `0x5433506a…`), then `--live --once` executed both SELL signals at $25 each:
+  tWBTC swap `0xaa366014…` (approve `0x6140c6d0…`, journal `0xefc81274…`),
+  tWHSK swap `0x64661e0a…` (approve `0xa0322738…`, journal `0x5b9c46ab…`).
+  Verified on-chain after: tUSDT 1,000 → **1,049.83** (+$49.83), tWBTC
+  0.01 → 0.0096764, tWHSK 10,000 → 9,712.29, journal tradeCount = 2 (both
+  logged, buy=false, size $25). Gas spent total ≈ 0.0018 tHSK.
+  The sells executed at the stale inflated pool prices — the spread-revert
+  edge working as designed. 30-min cooldown per pair prevents repeat trades.
 - **Registered on DoraHacks 27 Nov 14:52 WIB** as Jack Martil (@nicoaji3),
   solo, 173 hackers registered. BUIDL form fields verified (no wallet
   address field; demo video + Git link required).

@@ -1,1 +1,24 @@
-{"dependencies":{"ethers":"^6.13.0"},"description":"Gogo HSK — autonomous trading agent on HSKSwap (HSK Chain). Paper-mode first. Strategy: EMA+ADX trend filter (ported from Elgi's MT5 EA) + ATR stop-loss/take-profit + spread-revert vs CEX fair value. Risk engine + kill switch off-chain, TradeJournal on-chain.","devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"},"license":"MIT","name":"gogo-hsk-agent","scripts":{"build":"tsc","paper":"node dist/index.js --paper --once","paper:watch":"node dist/index.js --paper","ui":"node dist/server.js"},"type":"commonjs","version":"0.1.0"}
+{
+  "dependencies": {
+    "ethers": "^6.13.0"
+  },
+  "description": "Gogo HSK \u2014 autonomous trading agent on HSKSwap (HSK Chain). Paper-mode first. Strategy: EMA+ADX trend filter (ported from Elgi's MT5 EA) + ATR stop-loss/take-profit + spread-revert vs CEX fair value. Risk engine + kill switch off-chain, TradeJournal on-chain.",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT",
+  "name": "gogo-hsk-agent",
+  "scripts": {
+    "build": "tsc",
+    "paper": "node dist/index.js --paper --once",
+    "paper:watch": "node dist/index.js --paper",
+    "ui": "node dist/server.js",
+    "live:once": "node dist/index.js --live --once",
+    "live:watch": "node dist/index.js --live",
+    "deploy:journal": "node dist/scripts/deploy-journal.js",
+    "claim:tokens": "node dist/scripts/claim-tokens.js"
+  },
+  "type": "commonjs",
+  "version": "0.2.0"
+}
