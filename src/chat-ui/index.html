@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Gogo HSK — Agent Trading</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}pre{background:#111;color:#0f0;padding:1rem;overflow:auto}#chat{border:1px solid #ccc;padding:1rem;min-height:120px}</style></head>
+<body>
+<h1>Gogo HSK — AI Agent Trading</h1>
+<p>HSK Chain testnet (133) · HSKSwap · paper mode · refreshes every 5s</p>
+<h2>Posisi &amp; P&amp;L (live)</h2>
+<pre id="state">loading…</pre>
+<h2>Chat dengan agent</h2>
+<div id="chat"><p><b>Agent:</b> Halo tuan. Saya pantau 2 pool HSKSwap testnet, sinyal butuh EMA+ADX, TWAP 5 menit, dan gap vs harga CEX yang mengalahkan fee 0,60%. Kebanyakan sinyal saya tolak — itu by design.</p></div>
+<input id="q" placeholder="Tanya: posisi? P&L? sinyal terakhir?" style="width:80%">
+<button onclick="ask()">Kirim</button>
+<script>
+async function refresh(){ const r=await fetch('/api/state'); document.getElementById('state').textContent=JSON.stringify(await r.json(),null,2); }
+setInterval(refresh,5000); refresh();
+function ask(){ const q=document.getElementById('q').value; if(!q) return;
+ const c=document.getElementById('chat'); c.innerHTML+=`<p><b>Tuan:</b> ${q}</p><p><b>Agent:</b> Lihat panel posisi & P&amp;L di atas — itu data live dari loop paper saya. Perintah trade / ubah risk limit belum aktif di v0.1.0 (paper-only).</p>`; document.getElementById('q').value=''; }
+</script>
+</body></html>

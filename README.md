@@ -1,0 +1,76 @@
+# Gogo HSK — AI Agent Trading on HSKSwap
+
+Hackathon: **HSK Chain Horizon Seoul — AI Agent Trading track** (DoraHacks).
+Prize track 6,000 USDT (1st 3,000 / 2nd 2,000 / 3rd 1,000). **Submit deadline: Wed 3 Dec 2026, 11:00 WIB.** Demo Day Sat 5 Dec, winners Sun 6 Dec.
+
+## What it is
+
+An autonomous trading agent on HSKSwap (Uniswap V3 fork on HSK Chain, EVM L2).
+It monitors pool prices on-chain, compares them to CEX fair value, and trades
+only when the edge beats the costs — with strict risk controls and a kill switch.
+
+**Design (original — deliberately different from Flow/Avow):**
+- No vault. The agent trades from its own wallet; risk is enforced off-chain
+  AND on-chain in `TradeJournal.sol` (caps + kill switch + trade log).
+- Strategy ported from Elgi's MT5 EA (V103/V104): **EMA trend + ADX filter
+  (ADX ≥ 20), ATR stop-loss / take-profit (1.5× / 2× ATR)**.
+- **Spread sleeve (v2, 27 Nov):** a large pool-vs-fair-value gap alone can
+  fire even without a trend — testnet pools barely trade, so prices sit flat
+  and ADX stays ~0 forever; gating everything on ADX meant the agent would
+  never trade. Bar: gap must beat costs + 300 bps. Unit-tested 5/5 cases.
+- Buy only when the pool is below CEX fair value, sell only when above — and
+  only if the gap beats the **0.60% round-trip fee + gas + 25 bps slippage
+  buffer**. Most signals are rejected by design (Avow proved a naive bot
+  loses money after fees on these thin pools).
+- Spike guard: reject when |spot − TWAP 5m| > 100 bps.
+- Risk: max trade $25, daily loss limit $50, max exposure $150, max slippage
+  2.5%, kill switch (auto on daily-loss breach, manual by owner).
+- Chat UI: positions + P&L live (`src/server.ts`, `src/chat-ui/`).
+
+## Live results (paper mode)
+
+- **27 Nov 14:52 WIB — first real signals** (27 closes accumulated): tWBTC
+  **SELL**, pool 2,029 bps above fair value, edge 1,928 bps; tWHSK **SELL**,
+  pool 768 bps above fair value, edge 667 bps. Both risk checks PASS.
+  Paper mode only — no trades executed, signals logged to `state.json`.
+- **Registered on DoraHacks 27 Nov 14:52 WIB** as Jack Martil (@nicoaji3),
+  solo, 173 hackers registered. BUIDL form fields verified (no wallet
+  address field; demo video + Git link required).
+
+## Verified on-chain facts (27 Nov 2026, testnet chain 133)
+
+- RPC `https://testnet.hsk.xyz` — chainId `0x85` (133), mainnet `0xb1` (177).
+- Factory `0x2dC2…4f3A0`, Router02 `0xa6914E…54237`, QuoterV2 `0x73820d…fa1cC`
+  — all have code; `factory.getPool(tUSDT,tWHSK,3000)` = pool `0x840fa6…Db542` ✓,
+  `getPool(tUSDT,tWBTC,3000)` = `0x9d6A06…eF07` ✓.
+- TestToken contracts (`TestToken`, verified source) expose public `faucet()`
+  — anyone, once/hour/address: tUSDT 1,000 / tWBTC 0.01 / tWHSK 10,000.
+  No mock-token deploy needed.
+- **Caution:** testnet pool prices go stale (trades are rare). Paper run
+  27 Nov 14:05 WIB: tWHSK spot $0.0869 (sane vs real HSK ~$0.08), but
+  tWBTC spot $77,255 vs CEX ~$61,692 — a ~25% stale gap. Never trade on
+  testnet spot alone; TWAP + CEX confirmation required, and most gaps
+  must be rejected.
+- Mainnet gas measured 500 gwei; HSK ~$0.08 → deploy of a large contract
+  (~1.5M gas) ≈ **$0.06**. All-in cost to acquire 10–20 HSK via MEXC/HASHKEY
+  network < **$2**. Mainnet deploy planned **before** the 3 Dec submit
+  (safe reading of the demo-eligibility rule).
+
+## Run (paper mode — v0.1.0 never trades live)
+
+```bash
+npm install
+npm run build
+npm run paper        # one cycle: poll pools, decide, write state.json
+npm run paper:watch  # loop every 30s
+npm run ui           # chat UI on http://localhost:3000 (needs state.json)
+```
+
+## Next steps
+
+1. Elgi: claim testnet faucet (`faucet.hsk.xyz`) + call `faucet()` on the
+   3 TestTokens with the agent wallet. (DoraHacks registration DONE 27 Nov.)
+2. Live testnet trades (small, $25 max) once the agent wallet is funded.
+3. Deploy `TradeJournal.sol` to testnet, then mainnet before 3 Dec 11:00 WIB;
+   verify on Blockscout, list the address in the submission.
+4. Demo video + public repo + submit on DoraHacks before the deadline.
