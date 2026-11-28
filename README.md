@@ -12,20 +12,34 @@ only when the edge beats the costs — with strict risk controls and a kill swit
 **Design (original — deliberately different from Flow/Avow):**
 - No vault. The agent trades from its own wallet; risk is enforced off-chain
   AND on-chain in `TradeJournal.sol` (caps + kill switch + trade log).
-- Strategy ported from Elgi's MT5 EA (V103/V104): **EMA trend + ADX filter
-  (ADX ≥ 20), ATR stop-loss / take-profit (1.5× / 2× ATR)**.
+- Strategy ported from Elgi's MT5 EA (V103/V104): **EMA trend + ADX-style
+  filter (ADX ≥ 20, closes-only proxy — real Wilder ADX needs high/low/close
+  and our closes are 30s pool samples; the spread sleeve carries the signal),
+  ATR stop-loss / take-profit (1.5× / 2× ATR)**. Positions are tracked
+  on-chain-off (`live-state.json`) and **exited automatically when their
+  stop-loss or take-profit is hit** — the close is journaled with realised
+  P&L (`closeTrade`), bypassing the 30-min cooldown.
 - **Spread sleeve (v2, 27 Nov):** a large pool-vs-fair-value gap alone can
   fire even without a trend — testnet pools barely trade, so prices sit flat
   and ADX stays ~0 forever; gating everything on ADX meant the agent would
-  never trade. Bar: gap must beat costs + 300 bps. Unit-tested 5/5 cases.
+  never trade. Bar: gap must beat costs + 300 bps. Unit-tested
+  (`tests/strategy.test.js`, run `npm test`).
 - Buy only when the pool is below CEX fair value, sell only when above — and
   only if the gap beats the **0.60% round-trip fee + gas + 25 bps slippage
-  buffer**. Most signals are rejected by design (Avow proved a naive bot
-  loses money after fees on these thin pools).
+  buffer**. Signals pass hard gates (price history, spike guard, edge > costs,
+  fair-value feed alive, risk checks) — early runs were all NONE; in the
+  current stale regime the spread sleeve fires persistently because the gap
+  (median 2,388 bps) dwarfs the bar (see `signal-counts.json` for the real
+  counts). Avow proved a naive bot loses money after fees on these thin pools.
 - Spike guard: reject when |spot − TWAP 5m| > 100 bps.
 - Risk: max trade $25, daily loss limit $50, max exposure $150, max slippage
-  2.5%, kill switch (auto on daily-loss breach, manual by owner).
-- Chat UI: positions + P&L live (`src/server.ts`, `src/chat-ui/`).
+  2.5%, kill switch (auto on daily-loss breach, manual by owner). Limits are
+  user-adjustable from the chat UI (`risk-config.json`, applied within 30s)
+  and the kill switch + daily P&L persist across restarts (`risk-state.json`).
+  Caps are enforced off-chain AND on-chain in `TradeJournal.sol`.
+- Chat UI: positions + P&L live, risk-limit controls, kill/rearm buttons,
+  and chat commands (`set max trade 10`, `kill`, `status`) — see
+  `src/server.ts`, `src/chat-ui/`.
 
 ## Live results
 
@@ -69,8 +83,8 @@ only when the edge beats the costs — with strict risk controls and a kill swit
 - **Caution:** testnet pool prices go stale (trades are rare). Paper run
   27 Nov 14:05 WIB: tWHSK spot $0.0869 (sane vs real HSK ~$0.08), but
   tWBTC spot $77,255 vs CEX ~$61,692 — a ~25% stale gap. Never trade on
-  testnet spot alone; TWAP + CEX confirmation required, and most gaps
-  must be rejected.
+  testnet spot alone; TWAP + CEX confirmation required, and every signal
+  must pass the gates above.
 - Mainnet gas measured 500 gwei; HSK ~$0.08 → deploy of a large contract
   (~1.5M gas) ≈ **$0.06**. All-in cost to acquire 10–20 HSK via MEXC/HASHKEY
   network < **$2**. Mainnet TradeJournal deployed 29 Nov 03:02 WIB (see Live
@@ -88,9 +102,14 @@ npm run ui           # chat UI on http://localhost:3000 (needs state.json)
 
 ## Next steps
 
-1. Public GitHub repo push — BLOCKED on Elgi: `gh` CLI not logged in on the
-   VM; push to JM-03 needs his GitHub login.
-2. Public demo-video link (YouTube upload from Elgi's account) + video v2
-   with the mainnet contract address.
+1. ~~Public GitHub repo push~~ — DONE 29 Nov ~03:20 WIB:
+   https://github.com/JM-03/gogo-hsk-agent (gh was already logged in as JM-03).
+2. ~~Public demo-video link + video v2~~ — DONE 29 Nov: video v2 at
+   https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v2.mp4;
+   live demo at https://jm-03.github.io/gogo-hsk-agent/ (GitHub Pages).
+   Video v3 (real UI screenshots) in progress.
 3. Submit BUIDL on DoraHacks before 3 Dec 11:00 WIB (descriptions in
-   `../hidden_files/submission-draft.md`).
+   `../hidden_files/submission-draft.md`). Elgi clicks the final submit.
+4. Self-judge fixes (29 Nov, see `../hidden_files/self-judge-2026-11-29.md`):
+   real UI risk controls, persistent kill switch, SL/TP position exits,
+   unit tests, LICENSE, honest signal wording.

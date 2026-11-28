@@ -1,19 +1,55 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><title>Gogo HSK — Agent Trading</title>
-<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}pre{background:#111;color:#0f0;padding:1rem;overflow:auto}#chat{border:1px solid #ccc;padding:1rem;min-height:120px}</style></head>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}
+pre{background:#111;color:#0f0;padding:1rem;overflow:auto;white-space:pre-wrap}
+#chat{border:1px solid #ccc;padding:1rem;min-height:120px}
+label{display:inline-block;width:170px;margin:4px 0}input[type=number]{width:80px}
+button{margin:4px 4px 4px 0}.kill{background:#c00;color:#fff;border:1px solid #900;padding:4px 10px}
+.rearm{background:#080;color:#fff;border:1px solid #060;padding:4px 10px}</style></head>
 <body>
 <h1>Gogo HSK — AI Agent Trading</h1>
-<p>HSK Chain testnet (133) · HSKSwap · paper mode · refreshes every 5s</p>
+<p>HSK Chain testnet (133) · HSKSwap · refreshes every 5s · sinyal butuh gap vs harga CEX yang mengalahkan fee 0,60% + 300 bps</p>
 <h2>Posisi &amp; P&amp;L (live)</h2>
 <pre id="state">loading…</pre>
+<h2>Atur risk (berlaku dalam 30 detik, tanpa restart)</h2>
+<form id="cfg">
+<label>Max trade ($, maks 25)</label><input type="number" id="maxTradeUsdt" min="1" max="25" step="1"><br>
+<label>Daily loss limit ($)</label><input type="number" id="dailyLossLimitUsdt" min="5" max="500" step="5"><br>
+<label>Max exposure ($)</label><input type="number" id="maxExposureUsdt" min="25" max="500" step="5"><br>
+<label>Max slippage (bps)</label><input type="number" id="maxSlippageBps" min="50" max="500" step="10"><br>
+<button type="submit">Simpan</button> <span id="cfgMsg"></span>
+</form>
+<p><button class="kill" onclick="killSwitch()">KILL SWITCH — hentikan semua trading</button>
+<button class="rearm" onclick="rearm()">Rearm — nyalakan lagi</button> <span id="killMsg"></span></p>
 <h2>Chat dengan agent</h2>
-<div id="chat"><p><b>Agent:</b> Halo tuan. Saya pantau 2 pool HSKSwap testnet, sinyal butuh EMA+ADX, TWAP 5 menit, dan gap vs harga CEX yang mengalahkan fee 0,60%. Kebanyakan sinyal saya tolak — itu by design.</p></div>
-<input id="q" placeholder="Tanya: posisi? P&L? sinyal terakhir?" style="width:80%">
+<div id="chat"><p><b>Agent:</b> Halo tuan. Saya pantau 2 pool HSKSwap testnet. Coba tanya: "posisi?", "P&L?", "sinyal terakhir?", atau perintah: "set max trade 10", "set daily loss 30", "kill", "rearm".</p></div>
+<input id="q" placeholder="Tanya atau perintah…" style="width:80%">
 <button onclick="ask()">Kirim</button>
 <script>
-async function refresh(){ const r=await fetch('/api/state'); document.getElementById('state').textContent=JSON.stringify(await r.json(),null,2); }
-setInterval(refresh,5000); refresh();
-function ask(){ const q=document.getElementById('q').value; if(!q) return;
- const c=document.getElementById('chat'); c.innerHTML+=`<p><b>Tuan:</b> ${q}</p><p><b>Agent:</b> Lihat panel posisi & P&amp;L di atas — itu data live dari loop paper saya. Perintah trade / ubah risk limit belum aktif di v0.1.0 (paper-only).</p>`; document.getElementById('q').value=''; }
+let lastState={};
+async function refresh(){ const r=await fetch('/api/state'); lastState=await r.json(); document.getElementById('state').textContent=JSON.stringify(lastState,null,2); }
+async function loadCfg(){ const r=await fetch('/api/config'); const c=await r.json();
+ for(const k of ['maxTradeUsdt','dailyLossLimitUsdt','maxExposureUsdt','maxSlippageBps']) document.getElementById(k).value=c[k]; }
+setInterval(refresh,5000); refresh(); loadCfg();
+document.getElementById('cfg').addEventListener('submit',async e=>{ e.preventDefault();
+ const body={}; for(const k of ['maxTradeUsdt','dailyLossLimitUsdt','maxExposureUsdt','maxSlippageBps']) body[k]=Number(document.getElementById(k).value);
+ const r=await fetch('/api/config',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ document.getElementById('cfgMsg').textContent=r.ok?'Tersimpan — berlaku di siklus berikutnya.':'Gagal menyimpan.'; });
+async function killSwitch(){ const r=await fetch('/api/kill',{method:'POST'}); document.getElementById('killMsg').textContent=r.ok?'KILL SWITCH AKTIF — trading berhenti.':'Gagal.'; }
+async function rearm(){ const r=await fetch('/api/rearm',{method:'POST'}); document.getElementById('killMsg').textContent=r.ok?'Rearmed — trading jalan lagi.':'Gagal.'; }
+function say(who,txt){ const c=document.getElementById('chat'); c.innerHTML+=`<p><b>${who}:</b> ${txt}</p>`; }
+async function ask(){ const inp=document.getElementById('q'); const q=inp.value.trim(); if(!q) return; inp.value=''; say('Tuan',q);
+ const m=q.toLowerCase();
+ const setM=m.match(/set (max trade|daily loss|exposure|max slippage|slippage)\s+(\d+)/);
+ if(setM){ const map={'max trade':'maxTradeUsdt','daily loss':'dailyLossLimitUsdt','exposure':'maxExposureUsdt','max slippage':'maxSlippageBps','slippage':'maxSlippageBps'};
+  const r=await fetch('/api/config'); const c=await r.json(); c[map[setM[1]]]=Number(setM[2]);
+  const s=await fetch('/api/config',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(c)});
+  const out=await s.json(); say('Agent',s.ok?`${setM[1]} diubah jadi ${out.config[map[setM[1]]]} — berlaku di siklus berikutnya.`:'Gagal mengubah (cek batas: max trade maks 25).'); loadCfg(); return; }
+ if(m==='kill'||m.includes('kill switch')){ await killSwitch(); say('Agent','KILL SWITCH AKTIF — semua trading berhenti sampai tuan rearm.'); return; }
+ if(m==='rearm'){ await rearm(); say('Agent','Rearmed — trading jalan lagi.'); return; }
+ const pools=(lastState.pools||[]).map(p=>`${p.pair}: ${p.signal} (${p.reason||p.error||''})`).join(' | ')||'belum ada data';
+ const pos=Object.entries(lastState.positions||{}).map(([k,p])=>`${k} ${p.side} $${p.sizeUsd} @${p.entryPrice} (SL ${p.sl}, TP ${p.tp})`).join(' | ')||'tidak ada posisi terbuka';
+ const risk=lastState.risk?`Risk: max trade $${lastState.risk.config.maxTradeUsdt}, daily loss $${lastState.risk.config.dailyLossLimitUsdt}, day P&L $${(lastState.risk.state.dayPnlUsdt||0).toFixed(2)}, killed: ${lastState.risk.state.killed}`:'';
+ say('Agent',`Sinyal terakhir: ${pools}. Posisi terbuka: ${pos}. ${risk}`); }
 </script>
 </body></html>

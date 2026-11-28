@@ -28,6 +28,44 @@ export function freshState(): RiskState {
   return { killed: false, killReason: null, dayPnlUsdt: 0, exposureUsdt: 0, tradesToday: 0 };
 }
 
+/** Load user-adjustable limits from risk-config.json; falls back to defaults.
+ * The chat UI writes this file via the server — the loop re-reads it EVERY
+ * cycle, so a limit change applies within 30s without restarting the loop.
+ * Hard cap: maxTradeUsdt is clamped to 25 — the on-chain TradeJournal enforces
+ * the same $25 cap, so the UI can never set a limit the contract would reject. */
+export function loadRiskConfig(readFile: (p: string) => string | null, configPath: string): RiskConfig {
+  try {
+    const raw = readFile(configPath);
+    if (!raw) return DEFAULT_RISK;
+    const j = JSON.parse(raw) as Partial<RiskConfig>;
+    const cfg = { ...DEFAULT_RISK, ...j };
+    cfg.maxTradeUsdt = Math.min(Math.max(1, cfg.maxTradeUsdt), 25);
+    cfg.dailyLossLimitUsdt = Math.min(Math.max(5, cfg.dailyLossLimitUsdt), 500);
+    cfg.maxExposureUsdt = Math.min(Math.max(cfg.maxTradeUsdt, cfg.maxExposureUsdt), 500);
+    cfg.maxSlippageBps = Math.min(Math.max(50, cfg.maxSlippageBps), 500);
+    return cfg;
+  } catch { return DEFAULT_RISK; }
+}
+
+export interface PersistedRiskState extends RiskState {
+  date: string; // YYYY-MM-DD (UTC) — day P&L resets at midnight
+}
+
+export function loadRiskState(readFile: (p: string) => string | null, statePath: string): PersistedRiskState {
+  const today = new Date().toISOString().slice(0, 10);
+  const fresh = (): PersistedRiskState => ({ ...freshState(), date: today });
+  try {
+    const raw = readFile(statePath);
+    if (!raw) return fresh();
+    const j = JSON.parse(raw) as PersistedRiskState;
+    if (j.date !== today) {
+      // New day: keep the kill switch if a human set it, reset the daily counters.
+      return { ...fresh(), killed: !!j.killed, killReason: j.killReason ?? null };
+    }
+    return { ...fresh(), ...j, date: today };
+  } catch { return fresh(); }
+}
+
 export function kill(state: RiskState, reason: string): void {
   state.killed = true; state.killReason = reason;
 }

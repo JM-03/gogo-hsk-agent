@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import { CHAINS, FEE_TIER } from "./config";
 import { HskSwap } from "./hskswap";
 import { decide } from "./strategy";
-import { checkTrade, DEFAULT_RISK, freshState } from "./risk";
+import { checkTrade, loadRiskConfig, loadRiskState, settle, type PersistedRiskState, type RiskConfig } from "./risk";
 import { fairValue } from "./price";
 
 // Modes:
@@ -18,8 +18,12 @@ const STATE_PATH = path.join(__dirname, "..", "state.json");
 const HISTORY_PATH = path.join(__dirname, "..", "history.json");
 const LIVE_STATE_PATH = path.join(__dirname, "..", "live-state.json");
 const JOURNAL_PATH = path.join(__dirname, "..", "journal-address-testnet.json");
+const RISK_CONFIG_PATH = path.join(__dirname, "..", "risk-config.json");
+const RISK_STATE_PATH = path.join(__dirname, "..", "risk-state.json");
+const COUNTS_PATH = path.join(__dirname, "..", "signal-counts.json");
 const JOURNAL_ABI = [
   "function logTrade(address pool, bool buy, uint256 sizeUsdt, uint256 price) external returns (uint256 id)",
+  "function closeTrade(uint256 id, int256 pnlUsdt) external",
   "function killed() view returns (bool)",
   "function tradeCount() view returns (uint256)",
 ];
@@ -45,21 +49,38 @@ const PAPER = args.has("--paper");
 const LIVE = args.has("--live");
 const ONCE = args.has("--once");
 
-interface LiveState { lastTradeAt: Record<string, number>; trades: unknown[]; }
+interface Position {
+  side: "BUY" | "SELL"; entryPrice: number; sl: number; tp: number;
+  sizeUsd: number; baseAmount: number; journalId: number | null; openedAt: string;
+}
+interface LiveState {
+  lastTradeAt: Record<string, number>;
+  trades: unknown[];
+  positions: Record<string, Position>;
+}
 function loadLiveState(): LiveState {
-  try { return JSON.parse(fs.readFileSync(LIVE_STATE_PATH, "utf8")) as LiveState; }
-  catch { return { lastTradeAt: {}, trades: [] }; }
+  try {
+    const s = JSON.parse(fs.readFileSync(LIVE_STATE_PATH, "utf8")) as LiveState;
+    return { lastTradeAt: s.lastTradeAt ?? {}, trades: s.trades ?? [], positions: s.positions ?? {} };
+  } catch { return { lastTradeAt: {}, trades: [], positions: {} }; }
+}
+function readFileOrNull(p: string): string | null {
+  try { return fs.readFileSync(p, "utf8"); } catch { return null; }
+}
+function loadCounts(): { counts: Record<string, number>; reasons: Record<string, number> } {
+  try { return JSON.parse(fs.readFileSync(COUNTS_PATH, "utf8")); }
+  catch { return { counts: { BUY: 0, SELL: 0, NONE: 0 }, reasons: {} }; }
 }
 
 async function maybeTradeLive(opts: {
   swap: HskSwap; signer: ethers.Wallet; journal: ethers.Contract | null;
   pair: string; pool: string; signal: "BUY" | "SELL";
   spot: number; baseToken: string; baseDecimals: number; quoteToken: string; quoteDecimals: number;
-  liveState: LiveState;
+  liveState: LiveState; sl: number | null; tp: number | null; force?: boolean;
 }): Promise<Record<string, unknown> | null> {
   const now = Date.now();
   const last = opts.liveState.lastTradeAt[opts.pair] ?? 0;
-  if (now - last < TRADE_COOLDOWN_MS) {
+  if (!opts.force && now - last < TRADE_COOLDOWN_MS) {
     return { executed: false, reason: `cooldown: last trade ${Math.round((now - last) / 60000)} min ago` };
   }
   // Size: $25 max (risk cap), limited by wallet balance of the token we sell.
@@ -84,13 +105,14 @@ async function maybeTradeLive(opts: {
   const txHash = await opts.swap.swap(opts.signer, tokenIn, tokenOut, amountIn, 250);
   const sizeUsdt = BigInt(Math.round(amountInUsd * 1e6));
   const price18 = BigInt(Math.round(opts.spot * 1e18));
-  let journalTx: string | null = null; let journalId: string | null = null;
+  let journalTx: string | null = null; let journalId: number | null = null;
   if (opts.journal) {
     try {
       const tx = await opts.journal.logTrade(opts.pool, opts.signal === "BUY", sizeUsdt, price18);
       const rc = await tx.wait();
       journalTx = rc?.hash ?? tx.hash;
-      journalId = "logged";
+      // logTrade returns the trade id — capture it so closeTrade can settle it.
+      try { const id = await opts.journal.tradeCount(); journalId = Number(id) - 1; } catch { journalId = null; }
     } catch (e) {
       journalTx = `FAILED: ${e instanceof Error ? e.message : String(e)}`;
     }
@@ -98,17 +120,71 @@ async function maybeTradeLive(opts: {
   const rec = { pair: opts.pair, side: opts.signal, sizeUsd: amountInUsd, spot: opts.spot, txHash, approveTx, journalTx, journalId, at: new Date().toISOString() };
   opts.liveState.lastTradeAt[opts.pair] = now;
   opts.liveState.trades.push(rec);
+  // Open a position so the stop-loss / take-profit monitor can exit it.
+  if (opts.sl !== null && opts.tp !== null) {
+    const baseAmount = opts.signal === "BUY" ? Number(ethers.formatUnits(quoted, opts.baseDecimals)) : amountInUsd / opts.spot;
+    opts.liveState.positions[opts.pair] = {
+      side: opts.signal, entryPrice: opts.spot, sl: opts.sl, tp: opts.tp,
+      sizeUsd: amountInUsd, baseAmount, journalId, openedAt: new Date().toISOString(),
+    };
+  }
   fs.writeFileSync(LIVE_STATE_PATH, JSON.stringify(opts.liveState, null, 2));
   return { executed: true, ...rec };
+}
+
+/** Close an open position when its stop-loss or take-profit is hit.
+ * Bypasses the 30-min cooldown (exits are urgent), journals closeTrade with
+ * realised P&L, and updates the persisted risk state (auto-kill on daily loss). */
+async function closePosition(opts: {
+  swap: HskSwap; signer: ethers.Wallet; journal: ethers.Contract | null;
+  pair: string; pool: string; pos: Position; exitPrice: number; exitReason: string;
+  baseToken: string; baseDecimals: number; quoteToken: string; quoteDecimals: number;
+  liveState: LiveState; riskState: PersistedRiskState; riskCfg: RiskConfig;
+}): Promise<Record<string, unknown> | null> {
+  const pos = opts.pos;
+  // BUY position holds base -> sell base for USDT. SELL position holds USDT -> buy base back.
+  const tokenIn = pos.side === "BUY" ? opts.baseToken : opts.quoteToken;
+  const tokenOut = pos.side === "BUY" ? opts.quoteToken : opts.baseToken;
+  const decIn = pos.side === "BUY" ? opts.baseDecimals : opts.quoteDecimals;
+  const amountIn = pos.side === "BUY"
+    ? ethers.parseUnits(pos.baseAmount.toFixed(opts.baseDecimals), opts.baseDecimals)
+    : ethers.parseUnits((pos.sizeUsd).toFixed(opts.quoteDecimals), opts.quoteDecimals);
+  const quoted = await opts.swap.quote(tokenIn, tokenOut, amountIn);
+  const quotedUsd = Number(ethers.formatUnits(quoted, pos.side === "BUY" ? opts.quoteDecimals : opts.baseDecimals)) * (pos.side === "BUY" ? 1 : opts.exitPrice);
+  const expectedUsd = pos.side === "BUY" ? pos.baseAmount * opts.exitPrice : pos.sizeUsd;
+  if (quotedUsd < expectedUsd * 0.9) return { executed: false, reason: `close quote too low: $${quotedUsd.toFixed(2)} vs $${expectedUsd.toFixed(2)} expected` };
+  const erc20 = new ethers.Contract(tokenIn, ["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)"], opts.signer);
+  const allowance: bigint = await erc20.allowance(opts.signer.address, CHAINS.testnet.router);
+  if (allowance < amountIn) await opts.swap.approve(opts.signer, tokenIn, CHAINS.testnet.router, amountIn);
+  const txHash = await opts.swap.swap(opts.signer, tokenIn, tokenOut, amountIn, 250);
+  // Realised P&L in USDT: BUY position gains when exit > entry; SELL position gains when exit < entry.
+  const pnl = (pos.side === "BUY" ? opts.exitPrice - pos.entryPrice : pos.entryPrice - opts.exitPrice) * pos.baseAmount;
+  let journalTx: string | null = null;
+  if (opts.journal && pos.journalId !== null) {
+    try {
+      const pnl6 = BigInt(Math.round(pnl * 1e6));
+      const tx = await opts.journal.closeTrade(pos.journalId, pnl6);
+      const rc = await tx.wait();
+      journalTx = rc?.hash ?? tx.hash;
+    } catch (e) { journalTx = `FAILED: ${e instanceof Error ? e.message : String(e)}`; }
+  }
+  delete opts.liveState.positions[opts.pair];
+  settle(opts.riskState, opts.riskCfg, pnl, pos.sizeUsd, false);
+  fs.writeFileSync(LIVE_STATE_PATH, JSON.stringify(opts.liveState, null, 2));
+  return { executed: true, pair: opts.pair, exitReason: opts.exitReason, exitPrice: opts.exitPrice, pnlUsd: pnl, txHash, journalTx, at: new Date().toISOString() };
 }
 
 async function oneCycle(): Promise<void> {
   const net = CHAINS.testnet;
   const swap = new HskSwap(net.rpc, net.quoter, net.router);
   const history = loadHistory();
-  const state = freshState();
+  // Risk limits re-read every cycle (UI can change them live); risk STATE is
+  // persisted across cycles so the kill switch and daily P&L actually survive.
+  const riskCfg = loadRiskConfig(readFileOrNull, RISK_CONFIG_PATH);
+  const riskState = loadRiskState(readFileOrNull, RISK_STATE_PATH);
+  const counts = loadCounts();
   const now = new Date().toISOString();
-  const out: Record<string, unknown> = { time: now, network: "hsk-testnet-133", paper: PAPER, live: LIVE, pools: [] as unknown[], trades: [] as unknown[] };
+  const out: Record<string, unknown> = { time: now, network: "hsk-testnet-133", paper: PAPER, live: LIVE, pools: [] as unknown[], trades: [] as unknown[], closes: [] as unknown[] };
 
   let signer: ethers.Wallet | null = null;
   let journal: ethers.Contract | null = null;
@@ -148,14 +224,37 @@ async function oneCycle(): Promise<void> {
         closes: closes.length >= 2 ? closes : [q.spotPrice, q.spotPrice],
         spot: q.spotPrice, twap5m: q.twapPrice, fairValue: fv,
       });
-      const blocked = sig.side === "NONE" ? null : checkTrade(state, DEFAULT_RISK, DEFAULT_RISK.maxTradeUsdt, 100);
+      counts.counts[sig.side] = (counts.counts[sig.side] ?? 0) + 1;
+      if (sig.side === "NONE") counts.reasons[sig.reason] = (counts.reasons[sig.reason] ?? 0) + 1;
+      // Stop-loss / take-profit monitor: exit an open position when its level
+      // is hit. Runs before any new trade, live mode only.
+      let closed: Record<string, unknown> | null = null;
+      const openPos = liveState.positions[j.name];
+      if (LIVE && signer && openPos) {
+        const hitSl = openPos.side === "BUY" ? q.spotPrice <= openPos.sl : q.spotPrice >= openPos.sl;
+        const hitTp = openPos.side === "BUY" ? q.spotPrice >= openPos.tp : q.spotPrice <= openPos.tp;
+        if (hitSl || hitTp) {
+          closed = await closePosition({
+            swap, signer, journal, pair: j.name, pool: j.pool, pos: openPos,
+            exitPrice: q.spotPrice, exitReason: hitSl ? "STOP-LOSS" : "TAKE-PROFIT",
+            baseToken: j.baseToken, baseDecimals: j.baseDecimals,
+            quoteToken: net.tokens.tUSDT.address, quoteDecimals: 6,
+            liveState, riskState, riskCfg,
+          });
+          (out.closes as unknown[]).push(closed);
+          console.log(`[${now}] ${j.name} CLOSE ${closed?.exitReason} pnl=$${(closed?.pnlUsd as number | undefined)?.toFixed?.(2)} tx=${closed?.txHash}`);
+        }
+      }
+      const blocked = sig.side === "NONE" ? null : checkTrade(riskState, riskCfg, riskCfg.maxTradeUsdt, 100);
       let trade: Record<string, unknown> | null = null;
-      if (LIVE && signer && sig.side !== "NONE" && blocked === null) {
+      if (LIVE && signer && sig.side !== "NONE" && blocked === null && !liveState.positions[j.name]) {
         trade = await maybeTradeLive({
           swap, signer, journal, pair: j.name, pool: j.pool, signal: sig.side,
           spot: q.spotPrice, baseToken: j.baseToken, baseDecimals: j.baseDecimals,
           quoteToken: net.tokens.tUSDT.address, quoteDecimals: 6, liveState,
+          sl: sig.stopLoss, tp: sig.takeProfit,
         });
+        if (trade?.executed) riskState.tradesToday += 1;
         (out.trades as unknown[]).push(trade);
       }
       const row = {
@@ -175,6 +274,13 @@ async function oneCycle(): Promise<void> {
       console.log(`[${now}] ${j.name} ERROR: ${msg}`);
     }
   }
+  // Persist: exposure = open positions; counters + risk state survive restarts.
+  riskState.exposureUsdt = Object.values(liveState.positions).reduce((a, p) => a + p.sizeUsd, 0);
+  fs.writeFileSync(RISK_STATE_PATH, JSON.stringify(riskState, null, 2));
+  fs.writeFileSync(COUNTS_PATH, JSON.stringify(counts, null, 2));
+  out.risk = { config: riskCfg, state: riskState };
+  out.signalCounts = counts;
+  out.positions = liveState.positions;
   fs.writeFileSync(STATE_PATH, JSON.stringify(out, null, 2));
   fs.writeFileSync(HISTORY_PATH, JSON.stringify(history, null, 2));
   console.log(`state written to ${STATE_PATH}`);

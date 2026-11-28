@@ -1,0 +1,6 @@
+{
+  "maxTradeUsdt": 25,
+  "dailyLossLimitUsdt": 50,
+  "maxExposureUsdt": 150,
+  "maxSlippageBps": 250
+}

@@ -31,8 +31,11 @@ export async function gatePrice(pair: string): Promise<number | null> {
   }
 }
 
-/** Best-effort fair value for a base asset, trying CoinGecko then Gate.io. */
+/** Best-effort fair value for a base asset, trying CoinGecko then Gate.io.
+ * NOTE: CoinGecko's `hashkey-platform-token` id returns 200 + `{}` (no price),
+ * so HSK goes straight to Gate.io — the CoinGecko call for HSK is dead. */
 export async function fairValue(base: "BTC" | "HSK" | "ETH"): Promise<number | null> {
-  const cg = base === "BTC" ? "bitcoin" : base === "HSK" ? "hashkey-platform-token" : "ethereum";
+  if (base === "HSK") return gatePrice("HSK_USDT");
+  const cg = base === "BTC" ? "bitcoin" : "ethereum";
   return (await coingeckoPrice(cg as never)) ?? (await gatePrice(`${base}_USDT`));
 }

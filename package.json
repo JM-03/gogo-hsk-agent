@@ -17,7 +17,8 @@
     "live:once": "node dist/index.js --live --once",
     "live:watch": "node dist/index.js --live",
     "deploy:journal": "node dist/scripts/deploy-journal.js",
-    "claim:tokens": "node dist/scripts/claim-tokens.js"
+    "claim:tokens": "node dist/scripts/claim-tokens.js",
+    "test": "node --test tests/strategy.test.js"
   },
   "type": "commonjs",
   "version": "0.2.0"
