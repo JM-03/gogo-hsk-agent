@@ -42,6 +42,17 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   logged, buy=false, size $25). Gas spent total ≈ 0.0018 tHSK.
   The sells executed at the stale inflated pool prices — the spread-revert
   edge working as designed. 30-min cooldown per pair prevents repeat trades.
+- **29 Nov 03:02 WIB — TradeJournal DEPLOYED ON MAINNET (chain 177)** —
+  `0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4` (deploy tx
+  `0xd60a2a6688652eed7dfb96971377a01d17b8702b4bdd8a526fdf621e7483745a`,
+  gas ~0.494 HSK, code verified 3,794 bytes on-chain via `eth_getCode`).
+  Funded by Elgi's Gate.io withdrawal of 3 HSK (order 105396920, 2.396 HSK
+  arrived after 0.604 fee). The mainnet prize-claim condition is satisfied.
+  Verify: https://hsk.blockscout.com/address/0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4
+- **Paper run, 28–29 Nov** — 306 SELL signals logged across the run
+  (both pairs, every cycle — the stale-pool gap persists), edge 674–2,314 bps,
+  avg 1,488 bps, all risk checks PASS. Signals are paper only; live trades
+  stay capped at $25 with a 30-min cooldown per pair.
 - **Registered on DoraHacks 27 Nov 14:52 WIB** as Jack Martil (@nicoaji3),
   solo, 173 hackers registered. BUIDL form fields verified (no wallet
   address field; demo video + Git link required).
@@ -62,8 +73,8 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   must be rejected.
 - Mainnet gas measured 500 gwei; HSK ~$0.08 → deploy of a large contract
   (~1.5M gas) ≈ **$0.06**. All-in cost to acquire 10–20 HSK via MEXC/HASHKEY
-  network < **$2**. Mainnet deploy planned **before** the 3 Dec submit
-  (safe reading of the demo-eligibility rule).
+  network < **$2**. Mainnet TradeJournal deployed 29 Nov 03:02 WIB (see Live
+  results) — before the 3 Dec submit, as planned.
 
 ## Run (paper mode — v0.1.0 never trades live)
 
@@ -77,9 +88,9 @@ npm run ui           # chat UI on http://localhost:3000 (needs state.json)
 
 ## Next steps
 
-1. Elgi: claim testnet faucet (`faucet.hsk.xyz`) + call `faucet()` on the
-   3 TestTokens with the agent wallet. (DoraHacks registration DONE 27 Nov.)
-2. Live testnet trades (small, $25 max) once the agent wallet is funded.
-3. Deploy `TradeJournal.sol` to testnet, then mainnet before 3 Dec 11:00 WIB;
-   verify on Blockscout, list the address in the submission.
-4. Demo video + public repo + submit on DoraHacks before the deadline.
+1. Public GitHub repo push — BLOCKED on Elgi: `gh` CLI not logged in on the
+   VM; push to JM-03 needs his GitHub login.
+2. Public demo-video link (YouTube upload from Elgi's account) + video v2
+   with the mainnet contract address.
+3. Submit BUIDL on DoraHacks before 3 Dec 11:00 WIB (descriptions in
+   `../hidden_files/submission-draft.md`).

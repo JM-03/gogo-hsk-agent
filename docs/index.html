@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gogo HSK — Live Demo Dashboard</title>
+<style>
+body{background:#0d1117;color:#e6edf3;font-family:system-ui,sans-serif;margin:0;padding:24px;max-width:960px}
+h1{color:#00ff80} h2{color:#00ff80;border-top:1px solid #30363d;padding-top:16px}
+a{color:#58a6ff} table{border-collapse:collapse;width:100%} td,th{border:1px solid #30363d;padding:8px;text-align:left}
+th{background:#161b22} .mono{font-family:monospace;font-size:13px;word-break:break-all}
+.green{color:#00ff80} .amber{color:#ffc83c} .muted{color:#8b949e}
+</style></head><body>
+<h1>Gogo HSK — Autonomous AI Trading Agent on HSKSwap</h1>
+<p class="muted">HSK Chain Horizon Seoul · AI Agent Trading track · Demo dashboard (static snapshot, regenerated from live agent state)</p>
+
+<h2>Live signals — testnet 133 (paper loop, 30s cycle)</h2>
+<p>Last cycle: <span class="mono">2026-11-28T20:19:15.642Z</span></p>
+<table><tr><th>Pair</th><th>Signal</th><th>Reason</th></tr>
+<tr><td>tWBTC/tUSDT</td><td>SELL</td><td>spread sleeve: pool 2408 bps above fair value (bar 401), edge 2307 bps</td></tr>
+<tr><td>tWHSK/tUSDT</td><td>SELL</td><td>spread sleeve: pool 768 bps above fair value (bar 401), edge 667 bps</td></tr>
+</table>
+
+<h2>Executed live — testnet 133 (27 Nov 2026)</h2>
+<p>SELL tWBTC $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0xaa3660142a3ee6a4c9015280aed71ef74868b809fbcbd286d0d3638f0b96fa68">0xaa366014…96fa68</a><br>
+SELL tWHSK $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x64661e0ae72bf7cd38e95cab3709e1db424b669bda179d4b52b7a0c67547103a">0x64661e0a…47103a</a><br>
+TradeJournal testnet <a class="mono" href="https://testnet-explorer.hskchain.net/address/0x78931718cc532f1196857f51bEf81DDA1Ec96C75">0x78931718…C75</a> · tradeCount = 2<br>
+<span class="green">Result: tUSDT 1,000 → 1,049.83 (+$49.83)</span> — sold at the stale, inflated pool prices. The spread edge, working.</p>
+
+<h2>Deployed on HSK mainnet — chain 177 (29 Nov 2026)</h2>
+<p>TradeJournal <a class="mono" href="https://hsk.blockscout.com/address/0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4">0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4</a><br>
+Deploy tx <a class="mono" href="https://hsk.blockscout.com/tx/0xd60a2a6688652eed7dfb96971377a01d17b8702b4bdd8a526fdf621e7483745a">0xd60a2a66…3745a</a> · gas ~0.49 HSK · code verified on-chain (3,794 bytes)</p>
+
+<h2>7-day mainnet replay — HSKSwap pools vs their own executed prices</h2>
+<p class="muted">On-chain Swap events, 22–29 Nov 2026. Thin pools leave their price wherever the last trade put it — the executed-price range below is the spread the agent harvests. No CEX feed used (CoinGecko range endpoint requires a key); the paper-loop gap below is measured against live CEX fair value.</p>
+<table><tr><th>Pool</th><th>Swaps / 7d</th><th>Volume</th><th>Executed price range</th><th>Median</th><th>Range</th></tr>
+<tr><td>USDT/WETH</td><td>66</td><td>$5,251.03</td>
+    <td>$1,639.5969 – $1,811.5728</td>
+    <td>$1,707.8163</td><td>1007 bps</td></tr>
+<tr><td>USDT/WBTC</td><td>11</td><td>$3,005.91</td>
+    <td>$59,120.6989 – $61,830.7973</td>
+    <td>$60,463.3653</td><td>448 bps</td></tr>
+<tr><td>USDT/WHSK</td><td>787</td><td>$15,968.92</td>
+    <td>$0.0781 – $0.0811</td>
+    <td>$0.0794</td><td>374 bps</td></tr>
+</table>
+<p>Pool spot vs live CEX fair (paper loop log, 360 samples): median gap <span class="green">2,388 bps</span> (min 768, max 2,415) — vs a 60 bps cost bar. The gap persists across days, not minutes.</p>
+
+<h2>Risk controls</h2>
+<p>Max trade $25 · Daily loss limit $50 · Max exposure $150 · Slippage cap 2.5% · Spike guard |spot − TWAP| ≤ 100 bps · Kill switch (auto on daily-loss breach). Caps enforced off-chain AND on-chain in TradeJournal.</p>
+
+<h2>Links</h2>
+<p><a href="https://github.com/JM-03/gogo-hsk-agent">GitHub repo</a> · <a href="https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v2.mp4">Demo video (62s, mp4)</a> · <a href="https://dorahacks.io/hackathon/hskchainseoul/detail">Hackathon page</a></p>
+<p class="muted">Built during the hackathon on HSK Chain. Strategy ported from a real MT5 EA (EMA + ADX, ATR stop-loss / take-profit) plus a spread-revert sleeve. Most signals are rejected by design — a naive bot loses money after fees on these thin pools.</p>
+</body></html>
