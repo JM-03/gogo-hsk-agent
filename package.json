@@ -18,6 +18,7 @@
     "live:watch": "node dist/index.js --live",
     "deploy:journal": "node dist/scripts/deploy-journal.js",
     "claim:tokens": "node dist/scripts/claim-tokens.js",
+    "close:position": "node dist/scripts/close-position.js",
     "test": "node --test tests/strategy.test.js"
   },
   "type": "commonjs",

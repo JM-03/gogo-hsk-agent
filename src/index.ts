@@ -77,20 +77,23 @@ async function maybeTradeLive(opts: {
   pair: string; pool: string; signal: "BUY" | "SELL";
   spot: number; baseToken: string; baseDecimals: number; quoteToken: string; quoteDecimals: number;
   liveState: LiveState; sl: number | null; tp: number | null; force?: boolean;
+  maxTradeUsd: number; // user-set max trade (risk-config.json, clamped ≤ 25 on-chain cap)
 }): Promise<Record<string, unknown> | null> {
   const now = Date.now();
   const last = opts.liveState.lastTradeAt[opts.pair] ?? 0;
   if (!opts.force && now - last < TRADE_COOLDOWN_MS) {
     return { executed: false, reason: `cooldown: last trade ${Math.round((now - last) / 60000)} min ago` };
   }
-  // Size: $25 max (risk cap), limited by wallet balance of the token we sell.
+  // Size: user-set max trade (NOT hardcoded $25 — judge M-A: the old code
+  // checked the configured cap but then traded $25 anyway), limited by the
+  // wallet balance of the token we sell.
   const tokenIn = opts.signal === "BUY" ? opts.quoteToken : opts.baseToken;
   const tokenOut = opts.signal === "BUY" ? opts.baseToken : opts.quoteToken;
   const decIn = opts.signal === "BUY" ? opts.quoteDecimals : opts.baseDecimals;
   const erc20 = new ethers.Contract(tokenIn, ["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)"], opts.signer);
   const balance: bigint = await erc20.balanceOf(opts.signer.address);
   const usdPerBase = opts.spot; // USDT per 1 base token
-  const amountInUsd = opts.signal === "BUY" ? 25 : Math.min(25, Number(ethers.formatUnits(balance, decIn)) * usdPerBase);
+  const amountInUsd = opts.signal === "BUY" ? opts.maxTradeUsd : Math.min(opts.maxTradeUsd, Number(ethers.formatUnits(balance, decIn)) * usdPerBase);
   if (amountInUsd <= 0.5) return { executed: false, reason: `balance too small for a trade ($${amountInUsd.toFixed(2)})` };
   const amountIn = ethers.parseUnits((opts.signal === "BUY" ? amountInUsd : amountInUsd / usdPerBase).toFixed(decIn), decIn);
   if (amountIn > balance) return { executed: false, reason: "insufficient balance" };
@@ -223,6 +226,7 @@ async function oneCycle(): Promise<void> {
       const sig = decide({
         closes: closes.length >= 2 ? closes : [q.spotPrice, q.spotPrice],
         spot: q.spotPrice, twap5m: q.twapPrice, fairValue: fv,
+        tradeSizeUsd: riskCfg.maxTradeUsdt, // edge bar uses the user's size, not a hardcoded $25
       });
       counts.counts[sig.side] = (counts.counts[sig.side] ?? 0) + 1;
       if (sig.side === "NONE") counts.reasons[sig.reason] = (counts.reasons[sig.reason] ?? 0) + 1;
@@ -252,7 +256,7 @@ async function oneCycle(): Promise<void> {
           swap, signer, journal, pair: j.name, pool: j.pool, signal: sig.side,
           spot: q.spotPrice, baseToken: j.baseToken, baseDecimals: j.baseDecimals,
           quoteToken: net.tokens.tUSDT.address, quoteDecimals: 6, liveState,
-          sl: sig.stopLoss, tp: sig.takeProfit,
+          sl: sig.stopLoss, tp: sig.takeProfit, maxTradeUsd: riskCfg.maxTradeUsdt,
         });
         if (trade?.executed) riskState.tradesToday += 1;
         (out.trades as unknown[]).push(trade);

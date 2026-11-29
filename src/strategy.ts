@@ -16,7 +16,12 @@ export function ema(values: number[], period: number): number[] {
   return out;
 }
 
-/** Wilder ADX (simplified): returns +DI, -DI, ADX of the last bar. Needs >= 2*period closes + highs/lows; here closes-only approximation via directional movement of closes. */
+/** ADX-style trend filter (closes-only proxy, NOT Wilder ADX): returns +DI,
+ -DI, ADX of the last bar. Needs >= 2*period closes; directional movement is
+ approximated from closes only — the agent samples one price per 30 s and has
+ no high/low data. Note: the |spot - TWAP| spike guard in decide() is skipped
+ when TWAP is unavailable (null), so a fresh pool with no TWAP data is not
+ blocked by a guard that cannot be computed. */
 export function adx(closes: number[], period = 14): { plusDI: number; minusDI: number; adx: number } {
   const ups: number[] = [0]; const downs: number[] = [0];
   for (let i = 1; i < closes.length; i++) {

@@ -51,15 +51,21 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   `0x5433506a…`), then `--live --once` executed both SELL signals at $25 each:
   tWBTC swap `0xaa366014…` (approve `0x6140c6d0…`, journal `0xefc81274…`),
   tWHSK swap `0x64661e0a…` (approve `0xa0322738…`, journal `0x5b9c46ab…`).
-  Verified on-chain after: tUSDT 1,000 → **1,049.83** (+$49.83), tWBTC
-  0.01 → 0.0096764, tWHSK 10,000 → 9,712.29, journal tradeCount = 2 (both
-  logged, buy=false, size $25). Gas spent total ≈ 0.0018 tHSK.
+  Verified on-chain after the first two trades: tUSDT 1,000 → **1,049.83**
+  (+$49.83), tWBTC 0.01 → 0.0096764, tWHSK 10,000 → 9,712.29, journal
+  tradeCount = 2 (both logged, buy=false, size $25). Gas spent total
+  ≈ 0.0018 tHSK. After all four trades (29 Nov 03:27): tUSDT **1,099.67**
+  (+$99.67 total). Note: the balance increase is not net profit — base
+  inventory was spent; each $25.00 logged trade received $24.91–24.92 in
+  USDT (the rest is the pool's price impact / rounding).
   The sells executed at the stale inflated pool prices — the spread-revert
   edge working as designed. 30-min cooldown per pair prevents repeat trades.
 - **29 Nov 03:02 WIB — TradeJournal DEPLOYED ON MAINNET (chain 177)** —
   `0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4` (deploy tx
   `0xd60a2a6688652eed7dfb96971377a01d17b8702b4bdd8a526fdf621e7483745a`,
-  gas ~0.494 HSK, code verified 3,794 bytes on-chain via `eth_getCode`).
+  gas ~0.494 HSK, bytecode on-chain, 3,794 bytes (source in this repo;
+  this explorer's API does not expose programmatic verification, so the
+  "verified" claim was removed — see the independent judge report).
   Funded by Elgi's Gate.io withdrawal of 3 HSK (order 105396920, 2.396 HSK
   arrived after 0.604 fee). The mainnet prize-claim condition is satisfied.
   Verify: https://hsk.blockscout.com/address/0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4
@@ -67,6 +73,22 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   (both pairs, every cycle — the stale-pool gap persists), edge 674–2,314 bps,
   avg 1,488 bps, all risk checks PASS. Signals are paper only; live trades
   stay capped at $25 with a 30-min cooldown per pair.
+- **30 Nov ~01:50 WIB — first on-chain close (independent-judge fix M-B)** —
+  the tWHSK position was closed via `npm run close:position` (the same close
+  path the SL/TP monitor uses): swap `0x03b0cf3e…`, closeTrade
+  `0x89512ced…`, journal trade 3 now `closed=true` with realised P&L
+  **+$0.0057**. 1 position remains open (tWBTC); trades 0–1 have no tracked
+  position (opened before position tracking existed). The close path is now
+  proven on-chain, not just code-reviewed.
+- **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
+  prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
+  FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,
+  safety 3/4). MAJOR flaws found and fixed in this commit: M-A (live trade
+  size ignored the user-set max trade — now threaded from `risk-config.json`
+  into `decide()` and execution), M-B (close path never fired on-chain —
+  fixed above). M-C (0 mainnet trades) remains: needs funded USDT, a
+  real-money decision by the owner. Full report: `../files/REPORT.md`
+  (the judge's file, as received).
 - **Registered on DoraHacks 27 Nov 14:52 WIB** as Jack Martil (@nicoaji3),
   solo, 173 hackers registered. BUIDL form fields verified (no wallet
   address field; demo video + Git link required).
@@ -98,6 +120,9 @@ npm run build
 npm run paper        # one cycle: poll pools, decide, write state.json
 npm run paper:watch  # loop every 30s
 npm run ui           # chat UI on http://localhost:3000 (needs state.json)
+# Note: one paper cycle takes ~30–120 s depending on RPC latency (an
+# independent judge's run exceeded 120 s once at ~4.5 s/call). The 30 s
+# cadence is the sleep between cycles, not a cycle-time guarantee.
 ```
 
 ## Next steps
@@ -107,7 +132,8 @@ npm run ui           # chat UI on http://localhost:3000 (needs state.json)
 2. ~~Public demo-video link + video v2~~ — DONE 29 Nov: video v2 at
    https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v2.mp4;
    live demo at https://jm-03.github.io/gogo-hsk-agent/ (GitHub Pages).
-   Video v3 (real UI screenshots) in progress.
+   Video v4 (judge fixes, 82s) 30 Nov:
+   https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v4.mp4
 3. Submit BUIDL on DoraHacks before 3 Dec 11:00 WIB (descriptions in
    `../hidden_files/submission-draft.md`). Elgi clicks the final submit.
 4. Self-judge fixes (29 Nov, see `../hidden_files/self-judge-2026-11-29.md`):
