@@ -9,3 +9,6 @@ journal-address-testnet.json
 journal-address-mainnet.json
 live-state.json
 build/
+
+risk-state.json
+signal-counts.json
