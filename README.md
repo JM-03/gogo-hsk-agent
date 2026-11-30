@@ -80,6 +80,13 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   **+$0.0057**. 1 position remains open (tWBTC); trades 0–1 have no tracked
   position (opened before position tracking existed). The close path is now
   proven on-chain, not just code-reviewed.
+- **30 Nov ~08:30 WIB — second on-chain close + two fresh live trades** —
+  tWBTC position (trade 2) closed via `npm run close:position`: swap
+  `0x47b53a85…`, closeTrade `0xdd94b43a…`, realised P&L **+$0.0250**. Then
+  `--live --once` opened two new SELLs: tWBTC $25 @ 78,115.54 (swap
+  `0xe4eb69ce…`, journalId 4) and tWHSK $25 @ 0.087176 (swap `0x061e76a0…`,
+  journalId 5). Journal now **6 trades, 2 closed, realised P&L +$0.0307**,
+  tUSDT **1,099.50**, 2 positions open (journalId 4–5).
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
   FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,
