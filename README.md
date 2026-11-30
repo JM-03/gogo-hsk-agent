@@ -87,6 +87,13 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   `0xe4eb69ce…`, journalId 4) and tWHSK $25 @ 0.087176 (swap `0x061e76a0…`,
   journalId 5). Journal now **6 trades, 2 closed, realised P&L +$0.0307**,
   tUSDT **1,099.50**, 2 positions open (journalId 4–5).
+- **Third on-chain close (1 Dec ~07:00 WIB)** — the tWBTC position (trade 4)
+  blew through its take-profit (spot 78,037.49 < TP 78,104.38) while the
+  paper loop only watches exits in paper mode, so it was closed via
+  `npm run close:position`: swap `0xd59d95f7…`, closeTrade `0x7e8bf062…`,
+  realised P&L **+$0.0250**. Journal now **6 trades, 3 closed, realised
+  P&L +$0.0556**, tUSDT **1,074.50**, 1 position open (journalId 5, tWHSK,
+  unrealised +$0.0057 at last spot).
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
   FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,
@@ -141,6 +148,8 @@ npm run ui           # chat UI on http://localhost:3000 (needs state.json)
    live demo at https://jm-03.github.io/gogo-hsk-agent/ (GitHub Pages).
    Video v4 (judge fixes, 82s) 30 Nov:
    https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v4.mp4
+   Video v6 (third close, 78s) 1 Dec:
+   https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v6.mp4
 3. Submit BUIDL on DoraHacks before 3 Dec 11:00 WIB (descriptions in
    `../hidden_files/submission-draft.md`). Elgi clicks the final submit.
 4. Self-judge fixes (29 Nov, see `../hidden_files/self-judge-2026-11-29.md`):
