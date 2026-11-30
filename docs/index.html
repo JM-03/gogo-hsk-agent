@@ -1,57 +1,201 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gogo HSK — Live Demo Dashboard</title>
+<title>Gogo HSK — Autonomous AI Trading Agent on HSKSwap</title>
 <style>
-body{background:#0d1117;color:#e6edf3;font-family:system-ui,sans-serif;margin:0;padding:24px;max-width:960px}
-h1{color:#00ff80} h2{color:#00ff80;border-top:1px solid #30363d;padding-top:16px}
-a{color:#58a6ff} table{border-collapse:collapse;width:100%} td,th{border:1px solid #30363d;padding:8px;text-align:left}
-th{background:#161b22} .mono{font-family:monospace;font-size:13px;word-break:break-all}
-.green{color:#00ff80} .amber{color:#ffc83c} .muted{color:#8b949e}
+:root{--bg:#0a0e14;--card:#10161f;--card2:#0d131b;--border:#1e293b;--text:#e6edf3;
+--muted:#8b98a9;--green:#00e676;--green-dim:#0a2e1d;--amber:#fbbf24;--red:#f87171;
+--blue:#58a6ff;--radius:14px}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;padding:0;line-height:1.55}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1020px;margin:0 auto;padding:32px 20px 48px}
+.topbar{height:4px;background:linear-gradient(90deg,var(--green),#00b8a9);border-radius:0 0 4px 4px}
+header{padding:28px 0 8px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+h1{font-size:32px;line-height:1.2;margin:0 0 10px}
+h1 span{color:var(--green)}
+.sub{color:var(--muted);font-size:15px;margin:0 0 20px;max-width:720px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+.badge{font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.badge.live{border-color:#14532d;background:var(--green-dim);color:var(--green)}
+.badge.live::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 14px}
+.stat .label{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stat .value{font-size:24px;font-weight:700;line-height:1.15}
+.stat .value small{font-size:14px;font-weight:600;color:var(--muted)}
+.stat .note{font-size:12.5px;color:var(--muted);margin-top:4px}
+.stat .value.green{color:var(--green)}
+section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px 22px 18px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 4px}
+.sec-sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sig{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.sig .pair{font-size:16px;font-weight:700}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:.04em}
+.pill.sell{color:#fff;background:#dc2626}
+.pill.closed{color:#052e16;background:var(--green)}
+.pill.open{color:#451a03;background:var(--amber)}
+.pill.logged{color:var(--muted);background:#1e293b}
+.sig .numbers{display:flex;gap:18px;margin:12px 0 10px}
+.sig .numbers b{font-size:20px;display:block}
+.sig .numbers span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.bar{height:6px;background:#1e293b;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#00b8a9);border-radius:3px}
+.bar-label{font-size:12px;color:var(--muted);margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.callout{background:var(--green-dim);border:1px solid #14532d;border-radius:10px;padding:12px 16px;font-size:14px;margin:14px 0 4px}
+.callout b{color:var(--green)}
+.fineprint{font-size:12.5px;color:var(--muted);margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;padding:7px 13px;border-radius:999px;background:var(--card2);border:1px solid var(--border)}
+.chip b{color:var(--green)}
+.addr-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-top:12px}
+.addr-box .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;padding:3px 0}
+.addr-box .k{color:var(--muted)}
+.vbar{height:8px;background:#1e293b;border-radius:4px;overflow:hidden;min-width:90px}
+.vbar i{display:block;height:100%;background:var(--blue)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--border);padding-top:18px;margin-top:8px}
+footer a{margin-right:16px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.sig-grid{grid-template-columns:1fr}h1{font-size:26px}.wrap{padding:24px 14px 40px}section{padding:18px 14px 14px}}
 </style></head><body>
-<h1>Gogo HSK — Autonomous AI Trading Agent on HSKSwap</h1>
-<p class="muted">HSK Chain Horizon Seoul · AI Agent Trading track · Demo dashboard (static snapshot, regenerated from live agent state)</p>
+<div class="topbar"></div>
+<div class="wrap">
+<header>
+<p class="eyebrow">HSK Chain Horizon Seoul &middot; AI Agent Trading track</p>
+<h1>Gogo HSK <span>&mdash; Autonomous AI Trading Agent on HSKSwap</span></h1>
+<p class="sub">An agent that watches HSKSwap pools on-chain, trades only when the spread beats the costs, journals every trade on-chain, and enforces hard risk limits &mdash; with a kill switch that actually fires.</p>
+<div class="badges">
+<span class="badge live">Paper loop live &middot; 30s cycle</span>
+<span class="badge">Testnet 133</span>
+<span class="badge">Mainnet 177 deployed</span>
+<span class="badge">Solo build &middot; Hackathon project</span>
+</div>
+</header>
 
-<h2>Live signals — testnet 133 (paper loop, 30s cycle)</h2>
-<p>Last cycle: <span class="mono">2026-11-30T22:16:33.992Z</span></p>
-<table><tr><th>Pair</th><th>Signal</th><th>Reason</th></tr>
-<tr><td>tWBTC/tUSDT</td><td>SELL</td><td>spread sleeve: pool 2430 bps above fair value (bar 401), edge 2329 bps</td></tr>
-<tr><td>tWHSK/tUSDT</td><td>SELL</td><td>spread sleeve: pool 814 bps above fair value (bar 401), edge 713 bps</td></tr>
+<div class="stats">
+<div class="stat"><div class="label">Live trades</div><div class="value">6</div><div class="note">executed on HSKSwap testnet</div></div>
+<div class="stat"><div class="label">Closed on-chain</div><div class="value green">2</div><div class="note">realised P&amp;L +$0.0307</div></div>
+<div class="stat"><div class="label">Open positions</div><div class="value">2</div><div class="note">SL / TP armed on both</div></div>
+<div class="stat"><div class="label">Mainnet</div><div class="value">Deployed</div><div class="note">chain 177 &middot; prize-claim ready</div></div>
+<div class="stat"><div class="label">30-day replay</div><div class="value">2,782</div><div class="note">swaps &middot; $85,831 volume</div></div>
+</div>
+
+<section>
+<h2>Live signals</h2>
+<p class="sec-sub">Testnet 133 &middot; paper loop &middot; last cycle <span class="mono">2026-11-30T22:33:34.124Z</span></p>
+<div class="sig-grid">
+<div class="sig">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <span class="pair">tWBTC/tUSDT</span><span class="pill sell">SELL</span>
+  </div>
+  <div class="numbers">
+    <div><b>2,470 bps</b><span>pool premium</span></div>
+    <div><b>2,369 bps</b><span>edge over costs</span></div>
+    <div><b>401 bps</b><span>signal bar</span></div>
+  </div>
+  <div class="bar"><i style="width:82%"></i></div>
+  <div class="bar-label">Pool sits 2,470 bps above live CEX fair value — the spread this sleeve harvests.</div>
+</div>
+<div class="sig">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <span class="pair">tWHSK/tUSDT</span><span class="pill sell">SELL</span>
+  </div>
+  <div class="numbers">
+    <div><b>765 bps</b><span>pool premium</span></div>
+    <div><b>664 bps</b><span>edge over costs</span></div>
+    <div><b>401 bps</b><span>signal bar</span></div>
+  </div>
+  <div class="bar"><i style="width:26%"></i></div>
+  <div class="bar-label">Pool sits 765 bps above live CEX fair value — the spread this sleeve harvests.</div>
+</div></div>
+<p class="fineprint">Pool spot vs live CEX fair value (270 samples): median gap <b style="color:var(--green)">2,344 bps</b> (min 744, max 2,430) against a 60 bps cost bar. The gap persists across days, not minutes.</p>
+</section>
+
+<section>
+<h2>Executed live &mdash; not simulated</h2>
+<p class="sec-sub">Testnet 133 &middot; 27&ndash;30 Nov 2026 &middot; TradeJournal <a class="mono" href="https://testnet-explorer.hskchain.net/address/0x78931718cc532f1196857f51bEf81DDA1Ec96C75">0x78931718&hellip;C75</a> &middot; tradeCount = 6</p>
+<table><tr><th>Pair</th><th>Side</th><th>Size</th><th>Swap tx</th><th>Status</th></tr>
+<tr><td>tWBTC / tUSDT</td><td><span class="pill sell">SELL</span></td><td>$25</td>
+<td class="mono"><a href="https://testnet-explorer.hskchain.net/tx/0xaa3660142a3ee6a4c9015280aed71ef74868b809fbcbd286d0d3638f0b96fa68">0xaa366014…96fa68</a></td>
+<td><span class="pill logged">LOGGED</span></td></tr>
+<tr><td>tWHSK / tUSDT</td><td><span class="pill sell">SELL</span></td><td>$25</td>
+<td class="mono"><a href="https://testnet-explorer.hskchain.net/tx/0x64661e0ae72bf7cd38e95cab3709e1db424b669bda179d4b52b7a0c67547103a">0x64661e0a…47103a</a></td>
+<td><span class="pill logged">LOGGED</span></td></tr>
+<tr><td>tWBTC / tUSDT</td><td><span class="pill sell">SELL</span></td><td>$25</td>
+<td class="mono"><a href="https://testnet-explorer.hskchain.net/tx/0x7b104e1439f18e6e93244659c39a15e77e43d22a6d6fef7370617b7cc8cf7918">0x7b104e14…cf7918</a></td>
+<td><span class="pill closed">CLOSED&nbsp;+$0.0250</span></td></tr>
+<tr><td>tWHSK / tUSDT</td><td><span class="pill sell">SELL</span></td><td>$25</td>
+<td class="mono"><a href="https://testnet-explorer.hskchain.net/tx/0x0f7c89a1296d2a7c2ed677a741e47ad2739c417c7cec46343d8039dc6db3a02a">0x0f7c89a1…b3a02a</a></td>
+<td><span class="pill closed">CLOSED&nbsp;+$0.0057</span></td></tr>
+<tr><td>tWBTC / tUSDT</td><td><span class="pill sell">SELL</span></td><td>$25</td>
+<td class="mono"><a href="https://testnet-explorer.hskchain.net/tx/0xe4eb69ce659e12a89e0d93b143d1291a73e326af49c2686321994dbc8bc5be27">0xe4eb69ce…c5be27</a></td>
+<td><span class="pill open">OPEN</span></td></tr>
+<tr><td>tWHSK / tUSDT</td><td><span class="pill sell">SELL</span></td><td>$25</td>
+<td class="mono"><a href="https://testnet-explorer.hskchain.net/tx/0x061e76a0ac1ac98c0e4e01a5bed1a6379d059966d0ba0bd41e670e2e1478080d">0x061e76a0…78080d</a></td>
+<td><span class="pill open">OPEN</span></td></tr>
 </table>
+<div class="callout">tUSDT <b>1,000 &rarr; 1,049.83</b> after the first two trades (+$49.83) &middot; <b>1,099.67</b> after all four (+$99.67) &middot; <b>1,099.50</b> after the second close + two fresh trades (30 Nov). Two positions closed on-chain &mdash; tWHSK <b>+$0.0057</b> (<a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x89512ced3d19784cda5d02bc242f96d736602a24577a33f90f7e8eba4ea95309">0x89512ced&hellip;a95309</a>) and tWBTC <b>+$0.0250</b> (<a class="mono" href="https://testnet-explorer.hskchain.net/tx/0xdd94b43a627dfd10ce8267b0a23e105bf688a9ff9849f223299ca28ec148d9fa">0xdd94b43a&hellip;148d9fa</a>) &mdash; total realised P&amp;L <b>+$0.0307</b>.</div>
+<p class="fineprint">Balance increase &ne; net profit &mdash; base inventory was spent; each $25.00 trade received $24.91&ndash;24.92 in USDT. Trades 0&ndash;1 were opened before position tracking existed, so their journal entries stay open. Open positions carry stop-loss / take-profit levels and are exited automatically when hit.</p>
+</section>
 
-<h2>Executed live — testnet 133 (27–30 Nov 2026)</h2>
-<p>SELL tWBTC $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0xaa3660142a3ee6a4c9015280aed71ef74868b809fbcbd286d0d3638f0b96fa68">0xaa366014…96fa68</a><br>
-SELL tWHSK $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x64661e0ae72bf7cd38e95cab3709e1db424b669bda179d4b52b7a0c67547103a">0x64661e0a…47103a</a><br>
-SELL tWBTC $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x7b104e1439f18e6e93244659c39a15e77e43d22a6d6fef7370617b7cc8cf7918">0x7b104e14…cf7918</a><br>
-SELL tWHSK $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x0f7c89a1296d2a7c2ed677a741e47ad2739c417c7cec46343d8039dc6db3a02a">0x0f7c89a1…b3a02a</a><br>
-SELL tWBTC $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0xe4eb69ce659e12a89e0d93b143d1291a73e326af49c2686321994dbc8bc5be27">0xe4eb69ce…bc5be27</a><br>
-SELL tWHSK $25 — tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x061e76a0ac1ac98c0e4e01a5bed1a6379d059966d0ba0bd41e670e2e1478080d">0x061e76a0…8080d</a><br>
-TradeJournal testnet <a class="mono" href="https://testnet-explorer.hskchain.net/address/0x78931718cc532f1196857f51bEf81DDA1Ec96C75">0x78931718…C75</a> · tradeCount = 6<br>
-<span class="green">Result after the first two trades: tUSDT 1,000 → 1,049.83 (+$49.83); after all four: 1,099.67 (+$99.67); after the second close + two fresh trades (30 Nov): 1,099.50.</span> Balance increase ≠ net profit — base inventory was spent; each $25.00 trade received $24.91–24.92 in USDT. Two positions have been closed on-chain (tWHSK, realised P&L +$0.0057, closeTrade <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x89512ced3d19784cda5d02bc242f96d736602a24577a33f90f7e8eba4ea95309">0x89512ced…a95309</a>; tWBTC, realised P&L +$0.0250, closeTrade <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0xdd94b43a627dfd10ce8267b0a23e105bf688a9ff9849f223299ca28ec148d9fa">0xdd94b43a…148d9fa</a>) — total realised P&L +$0.0307; 2 positions remain open (tWBTC, tWHSK). Open positions carry stop-loss / take-profit levels and are exited automatically when hit.</p>
+<section>
+<h2>Deployed on HSK mainnet</h2>
+<p class="sec-sub">Chain 177 &middot; 29 Nov 2026 &middot; the only prize-claim condition in the rules</p>
+<div class="addr-box">
+<div class="row"><span class="k">TradeJournal</span><a class="mono" href="https://hsk.blockscout.com/address/0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4">0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4</a></div>
+<div class="row"><span class="k">Deploy tx</span><a class="mono" href="https://hsk.blockscout.com/tx/0xd60a2a6688652eed7dfb96971377a01d17b8702b4bdd8a526fdf621e7483745a">0xd60a2a66&hellip;3745a</a></div>
+<div class="row"><span class="k">Gas</span><span>~0.49 HSK</span></div>
+<div class="row"><span class="k">Bytecode</span><span>on-chain, 3,794 bytes &middot; source in repo</span></div>
+<div class="row"><span class="k">Prize-claim condition</span><b style="color:var(--green)">Satisfied</b></div>
+</div>
+</section>
 
-<h2>Deployed on HSK mainnet — chain 177 (29 Nov 2026)</h2>
-<p>TradeJournal <a class="mono" href="https://hsk.blockscout.com/address/0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4">0x562DC6aF75DABc9Aa6d8C31f7F0478042e5CBeE4</a><br>
-Deploy tx <a class="mono" href="https://hsk.blockscout.com/tx/0xd60a2a6688652eed7dfb96971377a01d17b8702b4bdd8a526fdf621e7483745a">0xd60a2a66…3745a</a> · gas ~0.49 HSK · bytecode on-chain (3,794 bytes; source in repo)</p>
-
-<h2>30-day mainnet replay — HSKSwap pools vs their own executed prices</h2>
-<p class="muted">On-chain Swap events, 31 Oct–30 Nov 2026. Thin pools leave their price wherever the last trade put it — the executed-price range below is the spread the agent harvests. No CEX feed used (CoinGecko range endpoint requires a key); the paper-loop gap below is measured against live CEX fair value.</p>
-<table><tr><th>Pool</th><th>Swaps / 30d</th><th>Volume</th><th>Executed price range</th><th>Median</th><th>Range</th></tr>
-<tr><td>USDT/WETH</td><td>283</td><td>$21,926.61</td>
-    <td>$1,549.2044 – $2,409.2000</td>
-    <td>$1,807.7560</td><td>4757 bps</td></tr>
-<tr><td>USDT/WBTC</td><td>76</td><td>$14,994.89</td>
-    <td>$56,511.4401 – $79,668.1628</td>
-    <td>$76,841.0935</td><td>3014 bps</td></tr>
-<tr><td>USDT/WHSK</td><td>2423</td><td>$48,909.65</td>
-    <td>$0.0781 – $0.0876</td>
-    <td>$0.0835</td><td>1134 bps</td></tr>
+<section>
+<h2>30-day mainnet replay</h2>
+<p class="sec-sub">On-chain Swap events, 31 Oct&ndash;30 Nov 2026 &middot; HSKSwap pools vs their own executed prices. Thin pools leave their price wherever the last trade put it &mdash; the executed range is the spread the agent harvests. No CEX feed used.</p>
+<table><tr><th>Pool</th><th>Swaps</th><th>Volume</th><th>Executed range</th><th>Median</th><th>Range</th><th></th></tr>
+<tr><td><b>USDT/WETH</b></td><td>283</td>
+<td>$21,926.61</td>
+<td>$1,549.2044 – $2,409.2000</td>
+<td>$1,807.7560</td><td>4,757 bps</td>
+<td><div class="vbar"><i style="width:45%"></i></div></td></tr>
+<tr><td><b>USDT/WBTC</b></td><td>76</td>
+<td>$14,994.89</td>
+<td>$56,511.4401 – $79,668.1628</td>
+<td>$76,841.0935</td><td>3,014 bps</td>
+<td><div class="vbar"><i style="width:31%"></i></div></td></tr>
+<tr><td><b>USDT/WHSK</b></td><td>2,423</td>
+<td>$48,909.65</td>
+<td>$0.0781 – $0.0876</td>
+<td>$0.0835</td><td>1,134 bps</td>
+<td><div class="vbar"><i style="width:100%"></i></div></td></tr>
 </table>
-<p>Pool spot vs live CEX fair (paper loop log, 270 samples): median gap <span class="green">2,344 bps</span> (min 744, max 2,430) — vs a 60 bps cost bar. The gap persists across days, not minutes.</p>
+</section>
 
-<h2>Risk controls</h2>
-<p>Max trade $25 · Daily loss limit $50 · Max exposure $150 · Slippage cap 2.5% · Spike guard |spot − TWAP| ≤ 100 bps · Kill switch (auto on daily-loss breach). Caps enforced off-chain AND on-chain in TradeJournal.</p>
+<section>
+<h2>Risk controls &mdash; enforced off-chain and on-chain</h2>
+<p class="sec-sub">Caps live in TradeJournal as well as in the agent, so no single bug can overspend.</p>
+<div class="chips">
+<span class="chip">Max trade <b>$25</b></span>
+<span class="chip">Daily loss limit <b>$50</b></span>
+<span class="chip">Max exposure <b>$150</b></span>
+<span class="chip">Slippage cap <b>2.5%</b></span>
+<span class="chip">Spike guard <b>|spot &minus; TWAP| &le; 100 bps</b></span>
+<span class="chip">Kill switch <b>auto on daily-loss breach</b></span>
+</div>
+</section>
 
-<h2>Links</h2>
-<p><a href="https://github.com/JM-03/gogo-hsk-agent">GitHub repo</a> · <a href="https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v5.mp4">Demo video (82s, mp4)</a> · <a href="https://dorahacks.io/hackathon/hskchainseoul/detail">Hackathon page</a></p>
-<p class="muted">Built during the hackathon on HSK Chain. Strategy ported from a real MT5 EA (EMA + ADX-style trend filter, ATR stop-loss / take-profit) plus a spread-revert sleeve. Every signal passes hard gates (price history, spike guard, edge over costs, live fair-value feed, risk checks) — the counts are in the repo's signal-counts.json.</p>
+<footer>
+<a href="https://github.com/JM-03/gogo-hsk-agent">GitHub repo</a>
+<a href="https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v5.mp4">Demo video (82s, mp4)</a>
+<a href="https://dorahacks.io/hackathon/hskchainseoul/detail">Hackathon page</a>
+<br><br>Built during the hackathon on HSK Chain. Strategy ported from a real MT5 EA (EMA + ADX-style trend filter, ATR stop-loss / take-profit) plus a spread-revert sleeve. Every signal passes hard gates &mdash; price history, spike guard, edge over costs, live fair-value feed, risk checks.
+</footer>
+</div>
 </body></html>
