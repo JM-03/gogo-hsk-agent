@@ -2,33 +2,38 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gogo HSK — Autonomous AI Trading Agent on HSKSwap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0e14;--card:#10161f;--card2:#0d131b;--border:#1e293b;--text:#e6edf3;
+:root{--bg:#070b12;--card:#0e141f;--card2:#0a0f18;--border:#1c2740;--text:#e8eef7;
 --muted:#8b98a9;--green:#00e676;--green-dim:#0a2e1d;--amber:#fbbf24;--red:#f87171;
---blue:#58a6ff;--radius:14px}
+--blue:#60a5fa;--teal:#2dd4bf;--radius:16px}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;padding:0;line-height:1.55}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;padding:0;line-height:1.55}
 a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
-.wrap{max-width:1020px;margin:0 auto;padding:32px 20px 48px}
-.topbar{height:4px;background:linear-gradient(90deg,var(--green),#00b8a9);border-radius:0 0 4px 4px}
-header{padding:28px 0 8px}
-.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-h1{font-size:32px;line-height:1.2;margin:0 0 10px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px 56px}
+.topbar{height:4px;background:linear-gradient(90deg,var(--green),#00b8a9 55%,var(--blue))}
+header{padding:30px 0 6px}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:0 0 12px;font-weight:800;letter-spacing:-.02em}
 h1 span{color:var(--green)}
-.sub{color:var(--muted);font-size:15px;margin:0 0 20px;max-width:720px}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+.sub{color:var(--muted);font-size:15.5px;margin:0 0 20px;max-width:760px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .badge{font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text)}
 .badge.live{border-color:#14532d;background:var(--green-dim);color:var(--green)}
 .badge.live::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 14px}
-.stat .label{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.stat .value{font-size:24px;font-weight:700;line-height:1.15}
+.countdown{display:inline-flex;align-items:baseline;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 14px;margin:12px 0 26px;font-size:14px}
+.countdown b{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px;color:var(--amber)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+.stat{background:linear-gradient(180deg,#111927,#0d1420);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px 14px}
+.stat .label{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:600}
+.stat .value{font-size:27px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
 .stat .value small{font-size:14px;font-weight:600;color:var(--muted)}
-.stat .note{font-size:12.5px;color:var(--muted);margin-top:4px}
+.stat .note{font-size:12.5px;color:var(--muted);margin-top:5px}
 .stat .value.green{color:var(--green)}
-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px 22px 18px;margin-bottom:20px}
-h2{font-size:19px;margin:0 0 4px}
+section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px 24px 20px;margin-bottom:20px}
+h2{font-size:20px;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
 .sec-sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
 .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .sig{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
@@ -39,7 +44,7 @@ h2{font-size:19px;margin:0 0 4px}
 .pill.open{color:#451a03;background:var(--amber)}
 .pill.logged{color:var(--muted);background:#1e293b}
 .sig .numbers{display:flex;gap:18px;margin:12px 0 10px}
-.sig .numbers b{font-size:20px;display:block}
+.sig .numbers b{font-size:20px;display:block;font-family:'JetBrains Mono',ui-monospace,monospace}
 .sig .numbers span{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .bar{height:6px;background:#1e293b;border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#00b8a9);border-radius:3px}
@@ -48,7 +53,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border)}
 td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 tr:last-child td{border-bottom:none}
-.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+tbody tr:hover td{background:#111a29}
+.mono{font-family:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
 .callout{background:var(--green-dim);border:1px solid #14532d;border-radius:10px;padding:12px 16px;font-size:14px;margin:14px 0 4px}
 .callout b{color:var(--green)}
 .fineprint{font-size:12.5px;color:var(--muted);margin-top:12px}
@@ -58,11 +64,20 @@ tr:last-child td{border-bottom:none}
 .addr-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-top:12px}
 .addr-box .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;padding:3px 0}
 .addr-box .k{color:var(--muted)}
-.vbar{height:8px;background:#1e293b;border-radius:4px;overflow:hidden;min-width:90px}
-.vbar i{display:block;height:100%;background:var(--blue)}
+.rng{position:relative;height:8px;background:#1e293b;border-radius:4px;margin-top:8px;min-width:110px}
+.rng .fill{position:absolute;top:0;bottom:0;background:#1e3a5f;border-radius:4px}
+.rng .dot{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:var(--blue);transform:translate(-50%,-50%);border:2px solid #0e141f}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.step{flex:1;min-width:150px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px 14px;margin:4px 14px 4px 0;position:relative}
+.step:last-child{margin-right:0}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--green);color:#052e16;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.step b{display:block;font-size:14px;margin-bottom:3px}
+.step span{font-size:12.5px;color:var(--muted)}
+.step::after{content:'\2192';position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px}
+.step:last-child::after{content:''}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--border);padding-top:18px;margin-top:8px}
 footer a{margin-right:16px}
-@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.sig-grid{grid-template-columns:1fr}h1{font-size:26px}.wrap{padding:24px 14px 40px}section{padding:18px 14px 14px}}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.sig-grid{grid-template-columns:1fr}h1{font-size:27px}.wrap{padding:0 14px 44px}section{padding:20px 16px 16px}.step{min-width:44%}.step:nth-child(2)::after,.step:nth-child(4)::after{content:''}}
 </style></head><body>
 <div class="topbar"></div>
 <div class="wrap">
@@ -76,6 +91,7 @@ footer a{margin-right:16px}
 <span class="badge">Mainnet 177 deployed</span>
 <span class="badge">Solo build &middot; Hackathon project</span>
 </div>
+<div class="countdown">Submit deadline 3 Dec 11:00 WIB &middot; <b id="cd">2d 04h 15m</b> left</div>
 </header>
 
 <div class="stats">
@@ -87,32 +103,38 @@ footer a{margin-right:16px}
 </div>
 
 <section>
+<h2>Pool premium &mdash; the spread we harvest</h2>
+<p class="sec-sub">Live gap between HSKSwap pool spot and CEX fair value, per paper-loop cycle (real log data, last 120 cycles). The spread sleeve fires only above the 401 bps bar.</p>
+<svg viewBox="0 0 960 250" width="100%" role="img" aria-label="Pool premium chart"><line x1="52" y1="220.0" x2="946" y2="220.0" stroke="#1e293b" stroke-width="1"/><text x="44" y="224.0" fill="#8b98a9" font-size="11" text-anchor="end">0</text><line x1="52" y1="118.0" x2="946" y2="118.0" stroke="#1e293b" stroke-width="1"/><text x="44" y="122.0" fill="#8b98a9" font-size="11" text-anchor="end">1,250</text><line x1="52" y1="16.0" x2="946" y2="16.0" stroke="#1e293b" stroke-width="1"/><text x="44" y="20.0" fill="#8b98a9" font-size="11" text-anchor="end">2,500</text><line x1="52" y1="187.3" x2="946" y2="187.3" stroke="#fbbf24" stroke-width="1" stroke-dasharray="5 4"/><text x="946" y="182.3" fill="#fbbf24" font-size="11" text-anchor="end">signal bar 401 bps</text><path d="M 52.0,220.0 L 52.0,19.8 L 59.5,19.7 L 67.0,19.7 L 74.6,19.6 L 82.1,19.6 L 89.6,19.6 L 97.1,19.6 L 104.9,19.6 L 112.4,19.8 L 119.9,19.8 L 127.6,19.8 L 134.9,19.8 L 142.4,20.4 L 150.2,20.4 L 157.7,20.2 L 165.0,20.2 L 172.7,20.2 L 180.0,20.1 L 187.6,20.1 L 195.1,20.6 L 202.4,20.6 L 209.9,20.4 L 217.4,20.4 L 224.7,20.2 L 232.2,20.2 L 239.7,20.4 L 247.2,21.1 L 254.8,21.1 L 262.1,22.0 L 269.8,22.0 L 277.3,22.9 L 286.0,22.9 L 293.5,22.4 L 301.0,22.4 L 308.5,22.1 L 316.1,22.6 L 323.6,22.6 L 331.1,23.5 L 338.6,23.5 L 346.1,23.8 L 353.6,23.8 L 361.4,23.8 L 368.9,23.8 L 376.4,23.8 L 383.9,23.8 L 391.2,23.2 L 398.8,24.0 L 406.3,24.0 L 413.8,24.6 L 421.5,24.6 L 428.8,24.7 L 436.3,24.7 L 443.9,25.6 L 451.4,25.6 L 458.9,25.8 L 466.4,26.7 L 473.9,26.7 L 481.5,26.9 L 488.7,26.9 L 496.3,25.7 L 503.8,25.7 L 511.3,25.9 L 518.8,25.9 L 526.3,26.2 L 533.6,26.2 L 541.1,26.4 L 548.9,26.5 L 556.2,26.5 L 563.9,26.6 L 571.4,26.6 L 579.0,27.1 L 586.3,27.1 L 593.8,27.6 L 601.3,27.6 L 608.6,27.4 L 616.1,27.4 L 623.9,28.2 L 631.4,28.0 L 638.9,28.0 L 646.2,28.0 L 653.5,28.0 L 661.0,27.8 L 668.3,27.8 L 676.0,27.9 L 683.3,27.9 L 690.8,27.2 L 698.4,27.2 L 705.9,27.1 L 713.4,26.9 L 721.1,26.9 L 728.4,26.7 L 735.9,26.7 L 743.5,26.4 L 751.0,26.4 L 758.5,27.0 L 766.0,27.0 L 773.3,26.6 L 780.8,26.6 L 788.3,26.7 L 795.6,26.1 L 803.2,26.1 L 810.9,26.6 L 818.4,26.6 L 825.9,26.6 L 833.5,26.6 L 841.0,26.9 L 848.5,26.9 L 856.0,27.1 L 863.5,27.3 L 871.0,27.3 L 878.6,28.0 L 885.9,28.0 L 893.4,28.2 L 900.9,28.2 L 908.4,28.0 L 915.9,28.0 L 923.2,28.1 L 930.7,28.1 L 938.5,28.2 L 946.0,28.2 L 946.0,220.0 Z" fill="#2dd4bf" fill-opacity="0.08"/><polyline points="52.0,19.8 59.5,19.7 67.0,19.7 74.6,19.6 82.1,19.6 89.6,19.6 97.1,19.6 104.9,19.6 112.4,19.8 119.9,19.8 127.6,19.8 134.9,19.8 142.4,20.4 150.2,20.4 157.7,20.2 165.0,20.2 172.7,20.2 180.0,20.1 187.6,20.1 195.1,20.6 202.4,20.6 209.9,20.4 217.4,20.4 224.7,20.2 232.2,20.2 239.7,20.4 247.2,21.1 254.8,21.1 262.1,22.0 269.8,22.0 277.3,22.9 286.0,22.9 293.5,22.4 301.0,22.4 308.5,22.1 316.1,22.6 323.6,22.6 331.1,23.5 338.6,23.5 346.1,23.8 353.6,23.8 361.4,23.8 368.9,23.8 376.4,23.8 383.9,23.8 391.2,23.2 398.8,24.0 406.3,24.0 413.8,24.6 421.5,24.6 428.8,24.7 436.3,24.7 443.9,25.6 451.4,25.6 458.9,25.8 466.4,26.7 473.9,26.7 481.5,26.9 488.7,26.9 496.3,25.7 503.8,25.7 511.3,25.9 518.8,25.9 526.3,26.2 533.6,26.2 541.1,26.4 548.9,26.5 556.2,26.5 563.9,26.6 571.4,26.6 579.0,27.1 586.3,27.1 593.8,27.6 601.3,27.6 608.6,27.4 616.1,27.4 623.9,28.2 631.4,28.0 638.9,28.0 646.2,28.0 653.5,28.0 661.0,27.8 668.3,27.8 676.0,27.9 683.3,27.9 690.8,27.2 698.4,27.2 705.9,27.1 713.4,26.9 721.1,26.9 728.4,26.7 735.9,26.7 743.5,26.4 751.0,26.4 758.5,27.0 766.0,27.0 773.3,26.6 780.8,26.6 788.3,26.7 795.6,26.1 803.2,26.1 810.9,26.6 818.4,26.6 825.9,26.6 833.5,26.6 841.0,26.9 848.5,26.9 856.0,27.1 863.5,27.3 871.0,27.3 878.6,28.0 885.9,28.0 893.4,28.2 900.9,28.2 908.4,28.0 915.9,28.0 923.2,28.1 930.7,28.1 938.5,28.2 946.0,28.2" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round"/><path d="M 52.0,220.0 L 52.0,167.9 L 59.5,156.1 L 67.0,156.1 L 74.6,156.1 L 82.1,156.1 L 89.6,156.1 L 97.1,153.9 L 104.9,153.9 L 112.4,153.9 L 119.9,162.8 L 127.6,162.8 L 134.9,165.2 L 142.4,165.2 L 150.2,168.9 L 157.7,168.9 L 165.0,168.9 L 172.7,168.9 L 180.0,167.9 L 187.6,158.1 L 195.1,156.9 L 202.4,156.9 L 209.9,156.9 L 217.4,156.9 L 224.7,156.9 L 232.2,156.9 L 239.7,156.9 L 247.2,156.9 L 254.8,156.9 L 262.1,156.9 L 269.8,156.9 L 277.3,156.9 L 286.0,156.9 L 293.5,156.9 L 301.0,156.9 L 308.5,156.9 L 316.1,156.9 L 323.6,156.9 L 331.1,150.6 L 338.6,147.9 L 346.1,153.6 L 353.6,153.6 L 361.4,153.6 L 368.9,150.6 L 376.4,150.6 L 383.9,150.6 L 391.2,166.5 L 398.8,169.3 L 406.3,167.9 L 413.8,169.2 L 421.5,169.2 L 428.8,169.2 L 436.3,169.2 L 443.9,169.2 L 451.4,169.2 L 458.9,159.9 L 466.4,168.5 L 473.9,168.5 L 481.5,167.8 L 488.7,167.8 L 496.3,154.9 L 503.8,154.7 L 511.3,154.7 L 518.8,154.7 L 526.3,155.9 L 533.6,155.9 L 541.1,155.9 L 548.9,155.9 L 556.2,155.9 L 563.9,155.9 L 571.4,156.0 L 579.0,156.0 L 586.3,156.0 L 593.8,156.0 L 601.3,156.0 L 608.6,156.0 L 616.1,156.0 L 623.9,156.0 L 631.4,156.0 L 638.9,156.0 L 646.2,156.0 L 653.5,156.0 L 661.0,156.0 L 668.3,156.0 L 676.0,156.0 L 683.3,156.0 L 690.8,156.0 L 698.4,156.0 L 705.9,156.0 L 713.4,156.0 L 721.1,156.0 L 728.4,156.0 L 735.9,156.0 L 743.5,156.0 L 751.0,156.0 L 758.5,156.0 L 766.0,156.0 L 773.3,156.0 L 780.8,156.0 L 788.3,156.0 L 795.6,156.0 L 803.2,156.0 L 810.9,156.0 L 818.4,156.0 L 825.9,156.0 L 833.5,156.0 L 841.0,156.0 L 848.5,156.0 L 856.0,156.0 L 863.5,156.0 L 871.0,156.0 L 878.6,156.0 L 885.9,156.0 L 893.4,156.0 L 900.9,156.0 L 908.4,156.0 L 915.9,156.0 L 923.2,156.0 L 930.7,156.0 L 938.5,156.0 L 946.0,156.0 L 946.0,220.0 Z" fill="#60a5fa" fill-opacity="0.08"/><polyline points="52.0,167.9 59.5,156.1 67.0,156.1 74.6,156.1 82.1,156.1 89.6,156.1 97.1,153.9 104.9,153.9 112.4,153.9 119.9,162.8 127.6,162.8 134.9,165.2 142.4,165.2 150.2,168.9 157.7,168.9 165.0,168.9 172.7,168.9 180.0,167.9 187.6,158.1 195.1,156.9 202.4,156.9 209.9,156.9 217.4,156.9 224.7,156.9 232.2,156.9 239.7,156.9 247.2,156.9 254.8,156.9 262.1,156.9 269.8,156.9 277.3,156.9 286.0,156.9 293.5,156.9 301.0,156.9 308.5,156.9 316.1,156.9 323.6,156.9 331.1,150.6 338.6,147.9 346.1,153.6 353.6,153.6 361.4,153.6 368.9,150.6 376.4,150.6 383.9,150.6 391.2,166.5 398.8,169.3 406.3,167.9 413.8,169.2 421.5,169.2 428.8,169.2 436.3,169.2 443.9,169.2 451.4,169.2 458.9,159.9 466.4,168.5 473.9,168.5 481.5,167.8 488.7,167.8 496.3,154.9 503.8,154.7 511.3,154.7 518.8,154.7 526.3,155.9 533.6,155.9 541.1,155.9 548.9,155.9 556.2,155.9 563.9,155.9 571.4,156.0 579.0,156.0 586.3,156.0 593.8,156.0 601.3,156.0 608.6,156.0 616.1,156.0 623.9,156.0 631.4,156.0 638.9,156.0 646.2,156.0 653.5,156.0 661.0,156.0 668.3,156.0 676.0,156.0 683.3,156.0 690.8,156.0 698.4,156.0 705.9,156.0 713.4,156.0 721.1,156.0 728.4,156.0 735.9,156.0 743.5,156.0 751.0,156.0 758.5,156.0 766.0,156.0 773.3,156.0 780.8,156.0 788.3,156.0 795.6,156.0 803.2,156.0 810.9,156.0 818.4,156.0 825.9,156.0 833.5,156.0 841.0,156.0 848.5,156.0 856.0,156.0 863.5,156.0 871.0,156.0 878.6,156.0 885.9,156.0 893.4,156.0 900.9,156.0 908.4,156.0 915.9,156.0 923.2,156.0 930.7,156.0 938.5,156.0 946.0,156.0" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round"/><text x="52" y="242" fill="#8b98a9" font-size="11">05:38 WIB</text><text x="946" y="242" fill="#8b98a9" font-size="11" text-anchor="end">06:43 WIB</text></svg><div style="display:flex;gap:18px;font-size:13px;color:var(--muted)"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#2dd4bf;margin-right:6px"></i>tWBTC / tUSDT</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#60a5fa;margin-right:6px"></i>tWHSK / tUSDT</span><span style="margin-left:auto">pool premium vs live CEX fair value (bps)</span></div>
+</section>
+
+<section>
 <h2>Live signals</h2>
-<p class="sec-sub">Testnet 133 &middot; paper loop &middot; last cycle <span class="mono">2026-11-30T22:33:34.124Z</span></p>
+<p class="sec-sub">Testnet 133 &middot; paper loop &middot; last cycle <span class="mono">2026-11-30T23:43:54.049Z</span></p>
 <div class="sig-grid">
 <div class="sig">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <span class="pair">tWBTC/tUSDT</span><span class="pill sell">SELL</span>
   </div>
   <div class="numbers">
-    <div><b>2,470 bps</b><span>pool premium</span></div>
-    <div><b>2,369 bps</b><span>edge over costs</span></div>
+    <div><b>2,350 bps</b><span>pool premium</span></div>
+    <div><b>2,249 bps</b><span>edge over costs</span></div>
     <div><b>401 bps</b><span>signal bar</span></div>
   </div>
-  <div class="bar"><i style="width:82%"></i></div>
-  <div class="bar-label">Pool sits 2,470 bps above live CEX fair value — the spread this sleeve harvests.</div>
+  <div class="bar"><i style="width:78%"></i></div>
+  <div class="bar-label">Pool sits 2,350 bps above live CEX fair value — the spread this sleeve harvests.</div>
 </div>
 <div class="sig">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <span class="pair">tWHSK/tUSDT</span><span class="pill sell">SELL</span>
   </div>
   <div class="numbers">
-    <div><b>765 bps</b><span>pool premium</span></div>
-    <div><b>664 bps</b><span>edge over costs</span></div>
+    <div><b>784 bps</b><span>pool premium</span></div>
+    <div><b>683 bps</b><span>edge over costs</span></div>
     <div><b>401 bps</b><span>signal bar</span></div>
   </div>
   <div class="bar"><i style="width:26%"></i></div>
-  <div class="bar-label">Pool sits 765 bps above live CEX fair value — the spread this sleeve harvests.</div>
+  <div class="bar-label">Pool sits 784 bps above live CEX fair value — the spread this sleeve harvests.</div>
 </div></div>
 <p class="fineprint">Pool spot vs live CEX fair value (270 samples): median gap <b style="color:var(--green)">2,344 bps</b> (min 744, max 2,430) against a 60 bps cost bar. The gap persists across days, not minutes.</p>
 </section>
@@ -158,24 +180,33 @@ footer a{margin-right:16px}
 
 <section>
 <h2>30-day mainnet replay</h2>
-<p class="sec-sub">On-chain Swap events, 31 Oct&ndash;30 Nov 2026 &middot; HSKSwap pools vs their own executed prices. Thin pools leave their price wherever the last trade put it &mdash; the executed range is the spread the agent harvests. No CEX feed used.</p>
-<table><tr><th>Pool</th><th>Swaps</th><th>Volume</th><th>Executed range</th><th>Median</th><th>Range</th><th></th></tr>
+<p class="sec-sub">On-chain Swap events, 31 Oct&ndash;30 Nov 2026 &middot; HSKSwap pools vs their own executed prices. Thin pools leave their price wherever the last trade put it &mdash; the executed range is the spread the agent harvests. No CEX feed used. The blue dot marks the median executed price inside the range.</p>
+<table><tr><th>Pool</th><th>Swaps</th><th>Volume</th><th>Executed range</th><th>Median</th><th>Range</th></tr>
 <tr><td><b>USDT/WETH</b></td><td>283</td>
 <td>$21,926.61</td>
-<td>$1,549.2044 – $2,409.2000</td>
-<td>$1,807.7560</td><td>4,757 bps</td>
-<td><div class="vbar"><i style="width:45%"></i></div></td></tr>
+<td>$1,549.2044 – $2,409.2000<div class="rng"><div class="fill" style="left:0%;width:100%"></div><div class="dot" style="left:30.1%"></div></div></td>
+<td>$1,807.7560</td><td>4,757 bps</td></tr>
 <tr><td><b>USDT/WBTC</b></td><td>76</td>
 <td>$14,994.89</td>
-<td>$56,511.4401 – $79,668.1628</td>
-<td>$76,841.0935</td><td>3,014 bps</td>
-<td><div class="vbar"><i style="width:31%"></i></div></td></tr>
+<td>$56,511.4401 – $79,668.1628<div class="rng"><div class="fill" style="left:0%;width:100%"></div><div class="dot" style="left:87.8%"></div></div></td>
+<td>$76,841.0935</td><td>3,014 bps</td></tr>
 <tr><td><b>USDT/WHSK</b></td><td>2,423</td>
 <td>$48,909.65</td>
-<td>$0.0781 – $0.0876</td>
-<td>$0.0835</td><td>1,134 bps</td>
-<td><div class="vbar"><i style="width:100%"></i></div></td></tr>
+<td>$0.0781 – $0.0876<div class="rng"><div class="fill" style="left:0%;width:100%"></div><div class="dot" style="left:56.8%"></div></div></td>
+<td>$0.0835</td><td>1,134 bps</td></tr>
 </table>
+</section>
+
+<section>
+<h2>How it works</h2>
+<p class="sec-sub">Five steps, every 30 seconds, no human in the loop.</p>
+<div class="flow">
+<div class="step"><div class="n">1</div><b>Monitor</b><span>Slot0 + 5-min TWAP from both HSKSwap pools, on-chain.</span></div>
+<div class="step"><div class="n">2</div><b>Decide</b><span>Spread vs live CEX fair value; fire only if edge beats costs + 300 bps.</span></div>
+<div class="step"><div class="n">3</div><b>Risk gate</b><span>$25 / $50 / $150 caps, spike guard, kill switch &mdash; checked before every trade.</span></div>
+<div class="step"><div class="n">4</div><b>Execute</b><span>Approve &rarr; swap on HSKSwap &rarr; log to TradeJournal, all on-chain.</span></div>
+<div class="step"><div class="n">5</div><b>Journal</b><span>SL / TP exits fire automatically and close the journal entry with realised P&amp;L.</span></div>
+</div>
 </section>
 
 <section>
@@ -198,4 +229,12 @@ footer a{margin-right:16px}
 <br><br>Built during the hackathon on HSK Chain. Strategy ported from a real MT5 EA (EMA + ADX-style trend filter, ATR stop-loss / take-profit) plus a spread-revert sleeve. Every signal passes hard gates &mdash; price history, spike guard, edge over costs, live fair-value feed, risk checks.
 </footer>
 </div>
+<script>
+(function(){var dl=new Date('2026-12-03T11:00:00+07:00').getTime();
+function tick(){var d=dl-Date.now();var el=document.getElementById('cd');if(!el)return;
+if(d<=0){el.textContent='closed';return;}
+var days=Math.floor(d/864e5),h=Math.floor(d%864e5/36e5),m=Math.floor(d%36e5/6e4),s=Math.floor(d%6e4/1e3);
+el.textContent=days+'d '+String(h).padStart(2,'0')+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s';}
+tick();setInterval(tick,1000);})();
+</script>
 </body></html>
