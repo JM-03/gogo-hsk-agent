@@ -94,6 +94,12 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   realised P&L **+$0.0250**. Journal now **6 trades, 3 closed, realised
   P&L +$0.0556**, tUSDT **1,074.50**, 1 position open (journalId 5, tWHSK,
   unrealised +$0.0057 at last spot).
+- **Trade #7 (1 Dec ~07:13 WIB)** — fresh tWBTC SELL $25 @ 78,115.58 via
+  `--live --once` (swap `0x4bb01198…`, journalId 6). Journal now **7 trades,
+  3 closed, realised P&L +$0.0556**, tUSDT **1,099.41**, 2 positions open
+  (journalId 5 tWHSK, 6 tWBTC). The loop now runs in `live:watch` mode
+  (since 07:25 WIB), so TP/SL exits execute automatically instead of waiting
+  for a manual close.
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
   FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,
@@ -150,6 +156,8 @@ npm run ui           # chat UI on http://localhost:3000 (needs state.json)
    https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v4.mp4
    Video v6 (third close, 78s) 1 Dec:
    https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v6.mp4
+   Video v7 (trade #7, live:watch, 82s) 1 Dec:
+   https://cdn.jsdelivr.net/gh/JM-03/gogo-hsk-agent@master/demo/demo-video-v7.mp4
 3. Submit BUIDL on DoraHacks before 3 Dec 11:00 WIB (descriptions in
    `../hidden_files/submission-draft.md`). Elgi clicks the final submit.
 4. Self-judge fixes (29 Nov, see `../hidden_files/self-judge-2026-11-29.md`):
