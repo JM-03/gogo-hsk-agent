@@ -118,6 +118,27 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   solo, 173 hackers registered. BUIDL form fields verified (no wallet
   address field; demo video + Git link required).
 
+## 300-day mainnet replay (Feb–Nov 2026)
+
+Same method as the 30-day replay (`replay-mainnet-300d.js`, on-chain Swap
+events only — no CEX feed: CoinGecko range endpoint 401s, HSK id 404s).
+Finished on the Simular Box 1 Dec 2026 ~12:09 WIB (generated
+`2026-12-01T05:09:32Z`); totals **40,572 swaps, $651,414.25 volume**:
+
+- **USDT/WHSK — 27,157 swaps, $399,767.94**, executed $0.069–$0.2109
+  (median $0.0958, range 14,816 bps vs median)
+- **USDT/WETH — 12,965 swaps, $206,153.03**, executed $1,523.5019–$2,756.514
+  (median $1,870.109, range 6,593 bps)
+- **USDT/WBTC — 450 swaps, $45,493.28**, executed $56,511.4401–$86,549.9842
+  (median $78,523.4417, range 3,825 bps)
+
+The 300-day window shows the same story as the 30-day one, wider: thin
+pools, huge executed ranges — the spread the agent harvests. Pool spot vs
+live CEX fair gap stats stay the 30-day paper-log figures (270 samples:
+min 744, median 2,344, max 2,430 bps) — the box run had no `paper.log`, so
+no new gap samples. Reproduce with `node replay-mainnet-300d.js` (same
+method as the 30-day replay, `replay-mainnet-30d.js`).
+
 ## Verified on-chain facts (27 Nov 2026, testnet chain 133)
 
 - RPC `https://testnet.hsk.xyz` — chainId `0x85` (133), mainnet `0xb1` (177).
