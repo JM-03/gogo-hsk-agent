@@ -3,6 +3,9 @@
 const assert = require("node:assert");
 const { describe, it } = require("node:test");
 const { decide, ema, adx, atr } = require("../dist/strategy.js");
+const { freshState, checkTrade, settle, kill, rearm } = require("../dist/risk.js");
+
+const CFG = { maxTradeUsdt: 25, dailyLossLimitUsdt: 50, maxExposureUsdt: 150, maxSlippageBps: 250 };
 
 const closes = (n, start = 100, step = 0.1) =>
   Array.from({ length: n }, (_, i) => start + i * step);
@@ -53,5 +56,86 @@ describe("strategy v2", () => {
     assert.equal(ema(flat, 9)[29], 100);
     assert.equal(adx(flat).adx, 0);
     assert.equal(atr(flat), 0); // flat => ATR 0 => strategy falls back to 1% of spot
+  });
+
+  it("M-A: trade size moves the bar (gap 410 bps: SELL @ $25, NONE @ $10)", () => {
+    // costBps = 60 fee + 25 buffer + gas(0.04/size)*10000: $25 => 101, bar 401;
+    // $10 => 125, bar 425. A 410 bps gap clears the $25 bar but not the $10 bar.
+    const base = { closes: closes(30), spot: 100, twap5m: 100, fairValue: 95.9 };
+    assert.equal(decide({ ...base, tradeSizeUsd: 25 }).side, "SELL");
+    assert.equal(decide({ ...base, tradeSizeUsd: 10 }).side, "NONE");
+  });
+
+  it("flat series: SL/TP fall back to 1.5% / 2% of spot", () => {
+    const s = decide({ closes: Array(30).fill(100), spot: 100, twap5m: 100, fairValue: 90 });
+    assert.equal(s.side, "SELL");
+    assert.equal(s.stopLoss, 101.5);
+    assert.equal(s.takeProfit, 98);
+  });
+
+  it("trend sleeve: strong uptrend + moderate gap beats costs but not the strong bar", () => {
+    // rising closes (ADX 100), spot 129, fair 132 => gap ~233 bps:
+    // above costs (101) but below the strong bar (401) => BUY via trend sleeve.
+    const s = decide({ closes: closes(30, 100, 1.0), spot: 129, twap5m: 129, fairValue: 132 });
+    assert.equal(s.side, "BUY");
+    assert.ok(s.edgeBps > 100, `edge ${s.edgeBps} should clear costs`);
+  });
+});
+
+describe("risk gates (risk.ts)", () => {
+  it("fresh state starts unkilled with zero P&L and exposure", () => {
+    const st = freshState();
+    assert.equal(st.killed, false);
+    assert.equal(st.dayPnlUsdt, 0);
+    assert.equal(st.exposureUsdt, 0);
+    assert.equal(st.tradesToday, 0);
+  });
+
+  it("checkTrade passes a clean $25 trade", () => {
+    assert.equal(checkTrade(freshState(), CFG, 25, 100), null);
+  });
+
+  it("checkTrade rejects size above the $25 cap", () => {
+    assert.match(checkTrade(freshState(), CFG, 26, 100), /max trade/);
+  });
+
+  it("checkTrade rejects exposure above the $150 cap", () => {
+    const st = freshState();
+    st.exposureUsdt = 140;
+    assert.match(checkTrade(st, CFG, 25, 100), /exposure/);
+  });
+
+  it("checkTrade rejects slippage above 250 bps", () => {
+    assert.match(checkTrade(freshState(), CFG, 25, 251), /slippage/);
+  });
+
+  it("kill blocks trades until rearm", () => {
+    const st = freshState();
+    kill(st, "manual test");
+    assert.equal(st.killed, true);
+    assert.match(checkTrade(st, CFG, 25, 100), /KILL SWITCH/);
+    rearm(st);
+    assert.equal(st.killed, false);
+    assert.equal(checkTrade(st, CFG, 25, 100), null);
+  });
+
+  it("settle auto-kills when the daily loss limit is breached", () => {
+    const st = freshState();
+    settle(st, CFG, -51, 25, true);
+    assert.equal(st.dayPnlUsdt, -51);
+    assert.equal(st.killed, true);
+    assert.match(st.killReason, /daily loss/);
+    assert.match(checkTrade(st, CFG, 25, 100), /KILL SWITCH/);
+  });
+
+  it("settle tracks exposure and trade count (open then close)", () => {
+    const st = freshState();
+    settle(st, CFG, 0.02, 25, true);
+    assert.equal(st.exposureUsdt, 25);
+    assert.equal(st.tradesToday, 1);
+    settle(st, CFG, 0.02, 25, false);
+    assert.equal(st.exposureUsdt, 0);
+    assert.equal(st.tradesToday, 2);
+    assert.equal(st.dayPnlUsdt, 0.04);
   });
 });
