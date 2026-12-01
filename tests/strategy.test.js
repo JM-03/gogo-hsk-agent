@@ -66,11 +66,11 @@ describe("strategy v2", () => {
     assert.equal(decide({ ...base, tradeSizeUsd: 10 }).side, "NONE");
   });
 
-  it("flat series: SL/TP fall back to 1.5% / 2% of spot", () => {
+  it("flat series: SL/TP fall back to 0.25% of spot (TP 0.5% / SL 0.375%)", () => {
     const s = decide({ closes: Array(30).fill(100), spot: 100, twap5m: 100, fairValue: 90 });
     assert.equal(s.side, "SELL");
-    assert.equal(s.stopLoss, 101.5);
-    assert.equal(s.takeProfit, 98);
+    assert.equal(s.stopLoss, 100.375);
+    assert.equal(s.takeProfit, 99.5);
   });
 
   it("trend sleeve: strong uptrend + moderate gap beats costs but not the strong bar", () => {

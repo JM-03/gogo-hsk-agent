@@ -101,9 +101,12 @@ export function decide(input: StrategyInput): Signal {
   const trendUp = eFast[last] > eSlow[last];
   const { adx: adxVal } = adx(closes);
 
-  // ATR SL/TP (MT5 EA: 1.5x / 2x). Flat pool => ATR 0 => fall back to 1% of spot.
+  // ATR SL/TP (MT5 EA: 1.5x / 2x). Flat pool => ATR 0 => fall back to 0.25%
+  // of spot (tightened 1 Dec 2026 on Elgi's order: TP 0.5% / SL 0.375% for
+  // NEW positions, so they close sooner on flat pools; open positions keep
+  // the levels stored in live-state.json).
   const a = atr(closes);
-  const step = a > 0 ? a : spot * 0.01;
+  const step = a > 0 ? a : spot * 0.0025;
   const sl = step * 1.5; const tp = step * 2.0;
 
   if (fairValue === null) {
