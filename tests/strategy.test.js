@@ -3,7 +3,7 @@
 const assert = require("node:assert");
 const { describe, it } = require("node:test");
 const { decide, ema, adx, atr } = require("../dist/strategy.js");
-const { freshState, checkTrade, settle, kill, rearm, loadRiskConfig } = require("../dist/risk.js");
+const { freshState, checkTrade, settle, kill, rearm, loadRiskConfig, lossBrakeHit } = require("../dist/risk.js");
 
 const CFG = { maxTradeUsdt: 25, dailyLossLimitUsdt: 50, maxExposureUsdt: 150, maxSlippageBps: 250 };
 
@@ -73,6 +73,16 @@ describe("strategy v2", () => {
     assert.equal(s.takeProfit, 99.5);
   });
 
+  it("ATR floor: tiny-but-nonzero ATR cannot pull TP/SL to ~$11 away (2 Dec bug)", () => {
+    // closes rise 0.01/step => ATR 0.01; without the floor the TP would sit
+    // $0.02 below spot and any wiggle "wins". Floor 0.25% of spot applies.
+    const tiny = Array.from({ length: 30 }, (_, i) => 100 + i * 0.01);
+    const s = decide({ closes: tiny, spot: 100, twap5m: 100, fairValue: 90 });
+    assert.equal(s.side, "SELL");
+    assert.equal(s.stopLoss, 100.375);  // 100 + 1.5 x 0.25
+    assert.equal(s.takeProfit, 99.5);   // 100 - 2 x 0.25
+  });
+
   it("rising series: SL/TP use real ATR (1.5x / 2x), not the 0.25% fallback", () => {
     // closes rise 100 -> 129, ATR = 1.0 => step 1.0; spot 129, fair 120 => SELL
     const s = decide({ closes: closes(30, 100, 1.0), spot: 129, twap5m: 129, fairValue: 120 });
@@ -105,6 +115,18 @@ describe("risk gates (risk.ts)", () => {
 
   it("checkTrade rejects size above the $25 cap", () => {
     assert.match(checkTrade(freshState(), CFG, 26, 100), /max trade/);
+  });
+
+  it("loss brake: no brake at 0-1 stop-losses, brake at 2, per pair only", () => {
+    const st = freshState();
+    assert.deepEqual(st.slToday, {});
+    assert.equal(lossBrakeHit(st, "tWBTC/tUSDT"), false);
+    st.slToday["tWBTC/tUSDT"] = 1;
+    assert.equal(lossBrakeHit(st, "tWBTC/tUSDT"), false);
+    assert.equal(lossBrakeHit(st, "tWHSK/tUSDT"), false);
+    st.slToday["tWBTC/tUSDT"] = 2;
+    assert.equal(lossBrakeHit(st, "tWBTC/tUSDT"), true);
+    assert.equal(lossBrakeHit(st, "tWHSK/tUSDT"), false);
   });
 
   it("loadRiskConfig clamps a UI-set $100 max trade down to the $25 on-chain cap", () => {

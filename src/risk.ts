@@ -22,10 +22,20 @@ export interface RiskState {
   dayPnlUsdt: number;
   exposureUsdt: number;
   tradesToday: number;
+  // Stop-losses hit today, per pair — the loss brake (2 Dec 2026) stops
+  // opening NEW trades on a pair after 2 stop-losses in one day, so a
+  // trending pool cannot stack SL after SL at 30-min intervals. Exits are
+  // never blocked; the counter resets with the day (see loadRiskState).
+  slToday: Record<string, number>;
 }
 
 export function freshState(): RiskState {
-  return { killed: false, killReason: null, dayPnlUsdt: 0, exposureUsdt: 0, tradesToday: 0 };
+  return { killed: false, killReason: null, dayPnlUsdt: 0, exposureUsdt: 0, tradesToday: 0, slToday: {} };
+}
+
+/** Loss brake: true once a pair has hit `limit` stop-losses today. */
+export function lossBrakeHit(state: RiskState, pair: string, limit = 2): boolean {
+  return (state.slToday?.[pair] ?? 0) >= limit;
 }
 
 /** Load user-adjustable limits from risk-config.json; falls back to defaults.

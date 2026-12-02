@@ -105,8 +105,13 @@ export function decide(input: StrategyInput): Signal {
   // of spot (tightened 1 Dec 2026 on Elgi's order: TP 0.5% / SL 0.375% for
   // NEW positions, so they close sooner on flat pools; open positions keep
   // the levels stored in live-state.json).
+  // FLOOR (2 Dec 2026): a tiny-but-nonzero ATR is worse than ATR 0 — on
+  // 30 Nov the closes history had ATR ~$5.58 on a $78k pool, so the TP sat
+  // only $11 below entry and trade #4 "won" +$0.025 on a 0.1% wiggle. The
+  // step is never smaller than 0.25% of spot, so TP/SL are always at least
+  // 0.5% / 0.375% away — a win must at least be a real move.
   const a = atr(closes);
-  const step = a > 0 ? a : spot * 0.0025;
+  const step = Math.max(a, spot * 0.0025);
   const sl = step * 1.5; const tp = step * 2.0;
 
   if (fairValue === null) {

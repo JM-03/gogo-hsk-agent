@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import { CHAINS, FEE_TIER } from "./config";
 import { HskSwap } from "./hskswap";
 import { decide } from "./strategy";
-import { checkTrade, loadRiskConfig, loadRiskState, settle, type PersistedRiskState, type RiskConfig } from "./risk";
+import { checkTrade, loadRiskConfig, loadRiskState, lossBrakeHit, settle, type PersistedRiskState, type RiskConfig } from "./risk";
 import { fairValue } from "./price";
 
 // Modes:
@@ -173,6 +173,12 @@ async function closePosition(opts: {
   }
   delete opts.liveState.positions[opts.pair];
   settle(opts.riskState, opts.riskCfg, pnl, pos.sizeUsd, false);
+  // Loss brake: count stop-losses per pair per day. The counter lives in
+  // the persisted risk state, so it survives restarts and resets at midnight.
+  if (opts.exitReason === "STOP-LOSS") {
+    opts.riskState.slToday = opts.riskState.slToday ?? {};
+    opts.riskState.slToday[opts.pair] = (opts.riskState.slToday[opts.pair] ?? 0) + 1;
+  }
   fs.writeFileSync(LIVE_STATE_PATH, JSON.stringify(opts.liveState, null, 2));
   return { executed: true, pair: opts.pair, exitReason: opts.exitReason, exitPrice: opts.exitPrice, pnlUsd: pnl, txHash, journalTx, at: new Date().toISOString() };
 }
@@ -249,7 +255,13 @@ async function oneCycle(): Promise<void> {
           console.log(`[${now}] ${j.name} CLOSE ${closed?.exitReason} pnl=$${(closed?.pnlUsd as number | undefined)?.toFixed?.(2)} tx=${closed?.txHash}`);
         }
       }
-      const blocked = sig.side === "NONE" ? null : checkTrade(riskState, riskCfg, riskCfg.maxTradeUsdt, 100);
+      let blocked = sig.side === "NONE" ? null : checkTrade(riskState, riskCfg, riskCfg.maxTradeUsdt, 100);
+      // Loss brake (2 Dec 2026): after 2 stop-losses on a pair today, no NEW
+      // trades on that pair until tomorrow. Exits are never blocked — the
+      // close monitor above runs before this check.
+      if (blocked === null && sig.side !== "NONE" && lossBrakeHit(riskState, j.name)) {
+        blocked = `loss brake: ${riskState.slToday[j.name]} stop-losses today on ${j.name} — no new trades until tomorrow`;
+      }
       let trade: Record<string, unknown> | null = null;
       if (LIVE && signer && sig.side !== "NONE" && blocked === null && !liveState.positions[j.name]) {
         trade = await maybeTradeLive({

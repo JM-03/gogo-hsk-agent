@@ -123,6 +123,15 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   multiples) and close sooner on flat pools. The two open positions keep
   their stored 2% TPs. Tests 20/20 green; live loop restarted with the new
   code (fresh cycle 08:43 WIB).
+- **Loss brake + ATR floor (2 Dec ~15:30 WIB, on Elgi's order "loo atur")** —
+  the spike exposed two flaws: (1) a tiny-but-nonzero ATR (~$5.58 on a $78k
+  pool) put trade #4's TP only $11 below entry, so it "won" +$0.025 on a
+  0.1% wiggle — the ATR step is now floored at 0.25% of spot; (2) three
+  stop-losses stacked in one day — after 2 SLs on a pair in a day, no NEW
+  trades open on that pair until tomorrow (exits never blocked). Tests
+  22/22 green; live loop restarted, brake verified live in the next cycle
+  (tWBTC blocked, tWHSK still trading). Demo video v10 (92 s) re-rendered
+  with the honest numbers: 10 trades / 6 closed / realised −$2.4918.
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
   FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,
