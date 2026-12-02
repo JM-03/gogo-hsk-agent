@@ -103,7 +103,7 @@ only when the edge beats the costs — with strict risk controls and a kill swit
 - **TP tightening (1 Dec ~08:42 WIB, on Elgi's order)** — ATR fallback 1% →
   0.25% of spot, so NEW positions get TP 0.5% / SL 0.375% (same 1.5×/2×
   multiples) and close sooner on flat pools. The two open positions keep
-  their stored 2% TPs. Tests 18/18 green; live loop restarted with the new
+  their stored 2% TPs. Tests 20/20 green; live loop restarted with the new
   code (fresh cycle 08:43 WIB).
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX

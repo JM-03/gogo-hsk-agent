@@ -11,6 +11,7 @@
   "name": "gogo-hsk-agent",
   "scripts": {
     "build": "tsc",
+    "pretest": "npm run build",
     "paper": "node dist/index.js --paper --once",
     "paper:watch": "node dist/index.js --paper",
     "ui": "node dist/server.js",

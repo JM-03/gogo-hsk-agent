@@ -3,7 +3,7 @@
 const assert = require("node:assert");
 const { describe, it } = require("node:test");
 const { decide, ema, adx, atr } = require("../dist/strategy.js");
-const { freshState, checkTrade, settle, kill, rearm } = require("../dist/risk.js");
+const { freshState, checkTrade, settle, kill, rearm, loadRiskConfig } = require("../dist/risk.js");
 
 const CFG = { maxTradeUsdt: 25, dailyLossLimitUsdt: 50, maxExposureUsdt: 150, maxSlippageBps: 250 };
 
@@ -73,6 +73,14 @@ describe("strategy v2", () => {
     assert.equal(s.takeProfit, 99.5);
   });
 
+  it("rising series: SL/TP use real ATR (1.5x / 2x), not the 0.25% fallback", () => {
+    // closes rise 100 -> 129, ATR = 1.0 => step 1.0; spot 129, fair 120 => SELL
+    const s = decide({ closes: closes(30, 100, 1.0), spot: 129, twap5m: 129, fairValue: 120 });
+    assert.equal(s.side, "SELL");
+    assert.equal(s.stopLoss, 130.5);  // 129 + 1.5x ATR
+    assert.equal(s.takeProfit, 127);  // 129 - 2x ATR
+  });
+
   it("trend sleeve: strong uptrend + moderate gap beats costs but not the strong bar", () => {
     // rising closes (ADX 100), spot 129, fair 132 => gap ~233 bps:
     // above costs (101) but below the strong bar (401) => BUY via trend sleeve.
@@ -97,6 +105,15 @@ describe("risk gates (risk.ts)", () => {
 
   it("checkTrade rejects size above the $25 cap", () => {
     assert.match(checkTrade(freshState(), CFG, 26, 100), /max trade/);
+  });
+
+  it("loadRiskConfig clamps a UI-set $100 max trade down to the $25 on-chain cap", () => {
+    const cfg = loadRiskConfig(
+      () => JSON.stringify({ maxTradeUsdt: 100, dailyLossLimitUsdt: 9999, maxExposureUsdt: 150, maxSlippageBps: 250 }),
+      "risk-config.json"
+    );
+    assert.equal(cfg.maxTradeUsdt, 25);        // on-chain cap wins over any UI value
+    assert.equal(cfg.dailyLossLimitUsdt, 500);  // daily-loss clamp
   });
 
   it("checkTrade rejects exposure above the $150 cap", () => {
