@@ -79,8 +79,11 @@ const EMA_SLOW = 21;
  *    ADX stays ~0 forever; gating everything on ADX would mean the agent
  *    never trades on a stale pool. The bar is higher here (gap must beat
  *    costs + 300 bps) and the spike guard + TWAP still apply.
- * Both sleeves require: no spike (|spot - TWAP5m| <= 100 bps), and edge
- * beating costs (fee 60 bps + gas/tradeSize + slippage buffer 25 bps).
+ * Both sleeves require: no spike (|spot - TWAP5m| <= 100 bps), edge
+ * beating costs (fee 60 bps + gas/tradeSize + slippage buffer 25 bps),
+ * and no momentum against the trade (2 Dec 2026: never SELL into a
+ * rising pool, never BUY into a falling one — the 2 Dec spike cost 3
+ * stop-losses in a row selling a pool that rose 78k -> 86k).
  * Otherwise NONE with a reason — most ticks end here, by design.
  */
 export function decide(input: StrategyInput): Signal {
@@ -118,21 +121,44 @@ export function decide(input: StrategyInput): Signal {
     return { side: "NONE", reason: "no fair-value feed (CEX unreachable)", edgeBps: 0, stopLoss: null, takeProfit: null };
   }
   const gapBps = ((fairValue - spot) / spot) * 10000; // +ve: pool cheap vs fair value
+  // Momentum filter (2 Dec 2026): never trade INTO a fast move. The 2 Dec
+  // spike cost 3 stop-losses in a row — the pool rose 78k -> 86k while the
+  // spread sleeve kept selling the gap vs fair value. A gap is a reason to
+  // trade only once the move has stalled: if spot sits >200 bps above the
+  // oldest close in the ~50-min window (100 closes x 30 s), the pool is
+  // trending up — wait for the pullback instead of selling into the rise
+  // (and symmetrically, never BUY into a falling pool).
+  const MOMENTUM_BPS = 200;
+  const trendBps = closes.length >= 10 ? ((spot - closes[0]) / closes[0]) * 10000 : 0;
+  const momentumBlock = (side: "BUY" | "SELL"): string | null => {
+    if (side === "SELL" && trendBps > MOMENTUM_BPS) return `pool trending up +${trendBps.toFixed(0)} bps/50min — no SELL into a rising pool`;
+    if (side === "BUY" && trendBps < -MOMENTUM_BPS) return `pool trending down ${trendBps.toFixed(0)} bps/50min — no BUY into a falling pool`;
+    return null;
+  };
+  const none = (reason: string): Signal => ({ side: "NONE", reason, edgeBps: 0, stopLoss: null, takeProfit: null });
   // Sleeve B — strong spread alone (no trend needed): pool far above fair
   // value => SELL the base; pool far below => BUY. Bar: costs + 300 bps.
   const strongBar = costBps + 300;
   if (gapBps > strongBar) {
+    const mb = momentumBlock("BUY");
+    if (mb) return none(mb);
     return { side: "BUY", reason: `spread sleeve: pool ${gapBps.toFixed(0)} bps below fair value (bar ${strongBar.toFixed(0)}), edge ${(gapBps - costBps).toFixed(0)} bps`, edgeBps: gapBps - costBps, stopLoss: spot - sl, takeProfit: spot + tp };
   }
   if (-gapBps > strongBar) {
+    const mb = momentumBlock("SELL");
+    if (mb) return none(mb);
     return { side: "SELL", reason: `spread sleeve: pool ${(-gapBps).toFixed(0)} bps above fair value (bar ${strongBar.toFixed(0)}), edge ${(-gapBps - costBps).toFixed(0)} bps`, edgeBps: -gapBps - costBps, stopLoss: spot + sl, takeProfit: spot - tp };
   }
   // Sleeve A — trend + gap.
   if (adxVal < MIN_ADX) return { side: "NONE", reason: `ADX ${adxVal.toFixed(1)} < ${MIN_ADX} (no trend) and gap ${gapBps.toFixed(0)} bps below strong bar ${strongBar.toFixed(0)}`, edgeBps: 0, stopLoss: null, takeProfit: null };
   if (trendUp && gapBps > costBps) {
+    const mb = momentumBlock("BUY");
+    if (mb) return none(mb);
     return { side: "BUY", reason: `trend up + pool ${gapBps.toFixed(0)} bps below fair value, edge ${(gapBps - costBps).toFixed(0)} bps over costs`, edgeBps: gapBps - costBps, stopLoss: spot - sl, takeProfit: spot + tp };
   }
   if (!trendUp && -gapBps > costBps) {
+    const mb = momentumBlock("SELL");
+    if (mb) return none(mb);
     return { side: "SELL", reason: `trend down + pool ${(-gapBps).toFixed(0)} bps above fair value, edge ${(-gapBps - costBps).toFixed(0)} bps over costs`, edgeBps: -gapBps - costBps, stopLoss: spot + sl, takeProfit: spot - tp };
   }
   return { side: "NONE", reason: `gap ${gapBps.toFixed(0)} bps does not beat costs ${costBps.toFixed(0)} bps`, edgeBps: 0, stopLoss: null, takeProfit: null };

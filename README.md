@@ -132,6 +132,12 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   22/22 green; live loop restarted, brake verified live in the next cycle
   (tWBTC blocked, tWHSK still trading). Demo video v10 (92 s) re-rendered
   with the honest numbers: 10 trades / 6 closed / realised −$2.4918.
+- **Momentum filter (2 Dec ~17:40 WIB)** — the spike's real lesson: the
+  spread sleeve kept SELLing a pool that was RISING 78k → 86k, because a
+  gap vs fair value alone says "sell" even while momentum says "wait". Now
+  a SELL is blocked when spot sits >200 bps above the oldest close in the
+  ~50-min window (and symmetrically, no BUY into a falling pool). The two
+  open positions are unaffected. Tests 24/24 green; live loop restarted.
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
   FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,

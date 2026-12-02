@@ -84,11 +84,30 @@ describe("strategy v2", () => {
   });
 
   it("rising series: SL/TP use real ATR (1.5x / 2x), not the 0.25% fallback", () => {
-    // closes rise 100 -> 129, ATR = 1.0 => step 1.0; spot 129, fair 120 => SELL
-    const s = decide({ closes: closes(30, 100, 1.0), spot: 129, twap5m: 129, fairValue: 120 });
+    // closes alternate 128/129: ATR = 1.0, but the 50-min trend is only
+    // +78 bps, so the momentum filter does not block the SELL.
+    // (A steady 100 -> 129 rise would be blocked — that is the filter's job.)
+    const flatRise = Array.from({ length: 30 }, (_, i) => (i % 2 === 0 ? 128 : 129));
+    const s = decide({ closes: flatRise, spot: 129, twap5m: 129, fairValue: 120 });
     assert.equal(s.side, "SELL");
     assert.equal(s.stopLoss, 130.5);  // 129 + 1.5x ATR
     assert.equal(s.takeProfit, 127);  // 129 - 2x ATR
+  });
+
+  it("momentum filter: no SELL into a rising pool (2 Dec spike lesson)", () => {
+    // closes rise 100 -> 103 in 30 ticks (+300 bps/50min); the spread
+    // sleeve would SELL the 1,262 bps gap, but the pool is trending up.
+    const rising = Array.from({ length: 30 }, (_, i) => 100 + i * 0.1034);
+    const s = decide({ closes: rising, spot: 103, twap5m: 103, fairValue: 90 });
+    assert.equal(s.side, "NONE");
+    assert.match(s.reason, /rising pool/);
+  });
+
+  it("momentum filter: no BUY into a falling pool (symmetric)", () => {
+    const falling = Array.from({ length: 30 }, (_, i) => 103 - i * 0.1034);
+    const s = decide({ closes: falling, spot: 100, twap5m: 100, fairValue: 110 });
+    assert.equal(s.side, "NONE");
+    assert.match(s.reason, /falling pool/);
   });
 
   it("trend sleeve: strong uptrend + moderate gap beats costs but not the strong bar", () => {
