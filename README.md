@@ -102,14 +102,16 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   for a manual close.
 - **2 Dec — pool spike, three stop-losses in a row** — the tWBTC pool
   spiked 78k → 86k while fair value stayed ~$60k. The spread sleeve kept
-  SELLing into the rise and the stop-losses did their job, each inside its
-  limit: trade 6 (SL 79,287) closed 13:46 WIB, realised **−$0.9947**
+  SELLing into the rise and the stop-losses fired automatically — but the
+  thin pool gapped between 30 s cycles, so exits landed above the SL trigger
+  (trade 6 exited $81,223.51, 2.4% above its $79,287 SL — loss $0.99 vs $0.38
+  SL-implied): trade 6 (SL 79,287) closed 13:46 WIB, realised **−$0.9947**
   (closeTrade `0xdd8cee77…`); trade 7 (SELL $25 @ 78,495.50, 13:48 WIB, swap
   `0xe59bb608…`) closed 13:50 WIB — 98 seconds after opening — realised
   **−$1.1960** (closeTrade `0x23fa8eb8…`); trade 8 (SELL $25 @ 82,364.47,
   14:18 WIB, swap `0x1cb146eb…`) closed 14:36 WIB, realised **−$0.3568**
   (closeTrade `0xacc31875…`). Trade 9 opened 14:56 WIB (SELL $25 @
-  84,718.55, swap `0xc6201d59…`, TP 0.5% / SL 0.375%). Journal now **10
+  84,718.55, swap `0xc6201d59…`, TP $83,934.84 / SL $85,306.33). Journal now **10
   trades, 6 closed, realised P&L −$2.4918**, 2 positions open (journalId 5
   tWHSK, 9 tWBTC). Lesson, stated plainly: selling a rising pool is a
   mean-reversion bet that loses while the pool trends up — the tightened
