@@ -138,6 +138,14 @@ only when the edge beats the costs — with strict risk controls and a kill swit
   a SELL is blocked when spot sits >200 bps above the oldest close in the
   ~50-min window (and symmetrically, no BUY into a falling pool). The two
   open positions are unaffected. Tests 24/24 green; live loop restarted.
+- **Demo video v11 (3 Dec ~01:40 WIB)** — rebuilt with the frame-verification
+  skill: every number re-checked against ground truth (on-chain journal via
+  `scripts/read-journal.mjs`, live state, 300-day replay JSON) before
+  rendering. Fresh signal gaps (tWBTC 2,977/2,876, tWHSK 586/485), fresh UI
+  screenshot and log lines, momentum filter on the risk slide, and a NEW
+  chart slide — the cumulative realised P&L curve (+$0.06 peak, −$2.49 now),
+  drawn from the journal's six closes. 103 s, narrated, verified frame by
+  frame before delivery.
 - **Independent judge report, 30 Nov 01:26 WIB** — a second judge ran the
   prompt in `../files/judge-prompt.md` from a clean clone: verdict **FIX
   FIRST** (Autonomy 4, Usefulness 2, Reliability 3, Engineering 3, Demo 4,
